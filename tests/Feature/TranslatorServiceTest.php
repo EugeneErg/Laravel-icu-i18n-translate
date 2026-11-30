@@ -53,9 +53,9 @@ final class TranslatorServiceTest extends RepositoryTestCase
 
         // Replace with a stub that counts calls
         $counting = new CountingTranslator($dictionary, 'en', $calls);
-        $this->app->instance(TranslatorInterface::class . '[]', [$counting]);
-        $this->app->forgetInstance(Translator::class);
-        $translator2 = $this->app->make(Translator::class);
+        $this->application()->instance(TranslatorInterface::class . '[]', [$counting]);
+        $this->application()->forgetInstance(Translator::class);
+        $translator2 = $this->application()->make(Translator::class);
 
         $result = $translator2->translateText('Hello world', 'fr', 'en');
 
@@ -66,12 +66,6 @@ final class TranslatorServiceTest extends RepositoryTestCase
     #[Test]
     public function translateTextWithContextCreatesDistinctGroups(): void
     {
-        $translator = $this->makeTranslator([
-            'fr' => [
-                'Order' => 'Commander',   // verb (UI button context)
-            ],
-        ]);
-
         // Use slightly different source strings so we can test independently
         $translatorA = $this->makeTranslator(['fr' => ['Cancel' => 'Annuler (verb)']]);
         $translatorB = $this->makeTranslator(['fr' => ['Cancel' => 'Annuler (noun)']]);
@@ -138,9 +132,9 @@ final class TranslatorServiceTest extends RepositoryTestCase
         $translator->translateMessage($pattern, ['count' => 5], 'fr', 'en');
 
         $counting = new CountingTranslator($dictionary, 'en', $calls);
-        $this->app->instance(TranslatorInterface::class . '[]', [$counting]);
-        $this->app->forgetInstance(Translator::class);
-        $translator2 = $this->app->make(Translator::class);
+        $this->application()->instance(TranslatorInterface::class . '[]', [$counting]);
+        $this->application()->forgetInstance(Translator::class);
+        $translator2 = $this->application()->make(Translator::class);
 
         $translator2->translateMessage($pattern, ['count' => 1], 'fr', 'en');
         $translator2->translateMessage($pattern, ['count' => 5], 'fr', 'en');
@@ -196,7 +190,7 @@ final class TranslatorServiceTest extends RepositoryTestCase
         $translator->translateMessage($pattern, ['count' => 5], 'fr', 'en');
 
         $groups = $translator->getGroups(pageSize: 10);
-        $this->assertNotEmpty($groups);
+        $this->assertNotSame([], $groups);
 
         $translates = $translator->getTranslates($groups[0]->id, 'fr');
 
@@ -211,7 +205,7 @@ final class TranslatorServiceTest extends RepositoryTestCase
         $translator->translateText('Hello', 'fr', 'en');
 
         $groups = $translator->getGroups(pageSize: 10);
-        $this->assertNotEmpty($groups);
+        $this->assertNotSame([], $groups);
 
         // Override the translation manually
         $translator->setTranslate($groups[0]->id, key: '0', locale: 'fr', pattern: 'Salut');
@@ -228,7 +222,7 @@ final class TranslatorServiceTest extends RepositoryTestCase
         $translator->translateText('Hello', 'fr', 'en');
 
         $groups = $translator->getGroups(pageSize: 10);
-        $this->assertNotEmpty($groups);
+        $this->assertNotSame([], $groups);
 
         // Delete the cached translation
         $translator->deleteTranslateFromGroup($groups[0]->id, key: '0', locale: 'fr');
@@ -236,10 +230,10 @@ final class TranslatorServiceTest extends RepositoryTestCase
         // Now it must call the driver again
         $calls = 0;
         $stub = new CountingTranslator(['fr' => ['Hello' => 'Bonjour']], 'en', $calls);
-        $this->app->instance(TranslatorInterface::class . '[]', [$stub]);
-        $this->app->forgetInstance(Translator::class);
+        $this->application()->instance(TranslatorInterface::class . '[]', [$stub]);
+        $this->application()->forgetInstance(Translator::class);
 
-        $result = $this->app->make(Translator::class)->translateText('Hello', 'fr', 'en');
+        $result = $this->application()->make(Translator::class)->translateText('Hello', 'fr', 'en');
 
         $this->assertSame('Bonjour', $result);
         $this->assertSame(1, $calls, 'Driver must be called after cache eviction');
@@ -273,15 +267,18 @@ final class TranslatorServiceTest extends RepositoryTestCase
      * @param array<string, array<string, string>> $dictionary
      *                                                         E.g. ['fr' => ['Hello' => 'Bonjour', 'world' => 'monde']]
      */
+    /**
+     * @param array<string, array<string, string>> $dictionary
+     */
     private function makeTranslator(array $dictionary = [], string $sourceLocale = 'en'): Translator
     {
         $stub = new StubTranslator($dictionary, $sourceLocale);
 
-        $this->app->instance(TranslatorInterface::class . '[]', [$stub]);
-        $this->app->instance(FormatterInterface::class . '[]', []);
+        $this->application()->instance(TranslatorInterface::class . '[]', [$stub]);
+        $this->application()->instance(FormatterInterface::class . '[]', []);
         // Force the Translator singleton to be re-created with our stub
-        $this->app->forgetInstance(Translator::class);
+        $this->application()->forgetInstance(Translator::class);
 
-        return $this->app->make(Translator::class);
+        return $this->application()->make(Translator::class);
     }
 }

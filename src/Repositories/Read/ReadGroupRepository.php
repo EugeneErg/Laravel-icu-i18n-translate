@@ -34,7 +34,7 @@ final readonly class ReadGroupRepository implements ReadGroupRepositoryInterface
 
     public function list(int $offset, int $limit): array
     {
-        return array_map([$this, 'makeGroup'], GroupModel::query()->limit($limit)->offset($offset)->get()->all());
+        return array_map([$this, 'makeGroup'], GroupModel::query()->orderBy('id')->limit($limit)->offset($offset)->get()->all());
     }
 
     private function makeGroup(GroupModel $model): Group

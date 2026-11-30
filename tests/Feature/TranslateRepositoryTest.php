@@ -25,7 +25,7 @@ final class TranslateRepositoryTest extends RepositoryTestCase
     {
         $translate = $this->getWriteTranslateRepository()->create('Bonjour monde', 'fr');
 
-        $this->assertNotEmpty($translate->id->value);
+        $this->assertNotSame('', $translate->id->value);
         $this->assertSame('Bonjour monde', $translate->pattern);
         $this->assertSame('fr', $translate->locale);
     }

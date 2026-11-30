@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use EugeneErg\LaravelIcuI18nTranslate\Providers\ServiceProvider;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use LogicException;
 use Orchestra\Testbench\TestCase;
 
 /**
@@ -14,6 +16,14 @@ use Orchestra\Testbench\TestCase;
 abstract class RepositoryTestCase extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * The application of the running test (never null inside a test).
+     */
+    protected function application(): Application
+    {
+        return $this->app ?? throw new LogicException('The application is not booted.');
+    }
 
     protected function getPackageProviders($app): array
     {

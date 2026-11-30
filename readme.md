@@ -19,7 +19,7 @@ A Laravel package that wires [eugene-erg/icu-i18n-translator](https://github.com
     - [Working with files and formatters](#working-with-files-and-formatters)
     - [Managing translations manually](#managing-translations-manually)
 - [Comparison with Laravel's built-in localisation](#comparison-with-laravels-built-in-localisation)
-- [Known Issues / Bugs Found During Testing](#known-issues--bugs-found-during-testing)
+- [Upgrading to 2.x](#upgrading-to-2x)
 - [Testing](#testing)
 - [Contributing](#contributing)
 
@@ -65,7 +65,7 @@ Your Application
 
 | Table | Purpose |
 |---|---|
-| `icu_i18n_groups` | One row per unique ICU pattern + context + source locale combination |
+| `icu_i18n_groups` | One row per unique ICU pattern + context + source locale combination (unique `hash` + `locale`) |
 | `icu_i18n_translates` | One row per unique translated pattern per locale |
 | `icu_i18n_group_translates` | Pivot: maps a group variant key to a translated pattern |
 | `icu_i18n_paths` | Hierarchical key tree for file-based translation organisation |
@@ -288,21 +288,22 @@ Use this package when you need machine translation, ICU-standard plural rules (e
 
 ---
 
-## Known Issues / Bugs Found During Testing
+## Upgrading to 2.x
 
-The following bugs were discovered during test authorship and are documented in the test suite:
+Version 2 uses [`eugene-erg/icu-i18n-translator` 2](https://github.com/EugeneErg/ICU-i18n-translator) (plural form slots, translation import, machine/manual translations, batch translation, locale normalization). Run the migrations:
 
-**1. `icu_i18n_groups.context` column is NOT NULL in the migration**
-The original migration defines `$table->string('context')` without `->nullable()`. This causes an integrity constraint violation whenever a group is created without a context. Fix: change the column definition to `$table->string('context')->nullable()`.
+```bash
+php artisan migrate
+```
 
-**2. `ReadTranslateRepository` JOIN references wrong table name**
-All three join queries in `ReadTranslateRepository` reference `icu_translates.id` instead of `icu_i18n_translates.id`. On MySQL/Postgres this raises "table not found"; on SQLite it silently returns no rows. Fix: rename the table reference in all three queries to `icu_i18n_translates`.
+- `locale` columns grow to 35 characters: ICU spellings such as `zh_Hant_TW` or `sr_Latn_RS` did not fit into 8.
+- A group is unique per text, context **and locale**: the same text may be a message in several source languages (before, the second one failed on the unique index).
+- Stored locales are rewritten to the spelling the translator uses now (`en-US` → `en_US`, `EN` → `en`). Rows that become duplicates are merged into the oldest one; when both merged groups have a translation for the same key and language, the one of the oldest group is kept.
 
-**3. Eloquent models missing `$timestamps = false`**
-The four Eloquent models do not set `public $timestamps = false`. The migrations don't create `created_at`/`updated_at` columns, so every INSERT fails with "column not found". Fix: add `public $timestamps = false` to each model.
+No code changes are needed in your application unless you implemented the translator interfaces yourself:
+`ReadTranslateRepositoryInterface` has a new method `groupLinksByKey()` (implemented here), and `Translator::addFile()` now returns an `ImportResult`.
 
-**4. `WriteGroupTranslateRepository::deleteByGroupId` locale filter is a no-op**
-The method accepts a `$locale` parameter and adds `->where('locale', '=', $locale)` to the query, but `icu_i18n_group_translates` has no `locale` column (locale lives in `icu_i18n_translates`). On SQLite the unknown column evaluates to null/false, so the delete is silently skipped when a locale is specified. Fix: join `icu_i18n_translates` before applying the locale filter.
+Also fixed in this version: `getFiles()` listed every path instead of the files only, and `getGroups()`/`getFiles()` pages had no stable order.
 
 ---
 
@@ -311,11 +312,8 @@ The method accepts a `$locale` parameter and adds `->where('locale', '=', $local
 The package ships with a feature test suite that covers all six repositories against a real SQLite in-memory database using Orchestra Testbench.
 
 ```bash
-# Install dependencies
 composer install
-
-# Run the test suite
-./vendor/bin/phpunit --testdox
+composer check      # pint --test + phpstan (level max, larastan, strict rules) + phpunit
 ```
 
 To add your own tests, extend `Tests\Feature\RepositoryTestCase` which configures the in-memory database and runs all package migrations automatically before each test.

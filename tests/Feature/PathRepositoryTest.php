@@ -24,7 +24,7 @@ final class PathRepositoryTest extends RepositoryTestCase
     {
         $path = $this->getWritePathRepository()->create('messages');
 
-        $this->assertNotEmpty($path->id->value);
+        $this->assertNotSame('', $path->id->value);
         $this->assertSame('messages', $path->value);
         $this->assertNull($path->parentId);
         $this->assertNull($path->groupId);

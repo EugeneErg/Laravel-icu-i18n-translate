@@ -42,7 +42,9 @@ final class StubTranslator implements TranslatorInterface
     }
 
     /**
-     * @param array<string|Variable> $pattern @return array<string|Variable>
+     * @param array<string|Variable> $pattern
+     *
+     * @return array<string|Variable>
      */
     private function doTranslate(array $pattern, string $toLocale): array
     {

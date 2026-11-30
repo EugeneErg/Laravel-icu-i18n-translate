@@ -42,7 +42,7 @@ final readonly class ReadPathRepository implements ReadPathRepositoryInterface
 
     public function listRoot(int $offset, int $limit): array
     {
-        return array_map([$this, 'makePath'], PathModel::query()->limit($limit)->offset($offset)->get()->all());
+        return array_map([$this, 'makePath'], PathModel::query()->whereNull('parent_id')->orderBy('id')->limit($limit)->offset($offset)->get()->all());
     }
 
     public function findById(PathId $id): Path|null

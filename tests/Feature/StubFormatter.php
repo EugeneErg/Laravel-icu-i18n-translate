@@ -34,9 +34,12 @@ final class StubFormatter implements FormatterInterface
     {
         $this->lastFormatted = $file;
 
-        return json_encode($this->flatten($file), JSON_UNESCAPED_UNICODE);
+        return (string) json_encode($this->flatten($file), JSON_UNESCAPED_UNICODE);
     }
 
+    /**
+     * @return array<string, string>
+     */
     private function flatten(FilePathContainer $container, string $prefix = ''): array
     {
         $result = [];

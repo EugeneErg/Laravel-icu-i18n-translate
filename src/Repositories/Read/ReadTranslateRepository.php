@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace EugeneErg\LaravelIcuI18nTranslate\Repositories\Read;
 
+use EugeneErg\IcuI18nTranslator\Entities\GroupTranslate;
 use EugeneErg\IcuI18nTranslator\Entities\Translate;
 use EugeneErg\IcuI18nTranslator\Repositories\ReadTranslateRepositoryInterface;
 use EugeneErg\IcuI18nTranslator\ValueObjects\GroupId;
 use EugeneErg\IcuI18nTranslator\ValueObjects\TranslateId;
+use EugeneErg\LaravelIcuI18nTranslate\Models\GroupTranslateModel;
 use EugeneErg\LaravelIcuI18nTranslate\Models\TranslateModel;
 
 final readonly class ReadTranslateRepository implements ReadTranslateRepositoryInterface
@@ -52,6 +54,28 @@ final readonly class ReadTranslateRepository implements ReadTranslateRepositoryI
             ->all();
 
         return array_map([$this, 'makeTranslate'], $result);
+    }
+
+    public function groupLinksByKey(GroupId $groupId, string $locale): array
+    {
+        $links = GroupTranslateModel::query()
+            ->join('icu_i18n_translates as it', 'it.id', '=', 'icu_i18n_group_translates.translate_id')
+            ->where('icu_i18n_group_translates.group_id', '=', $groupId->value)
+            ->where('it.locale', '=', $locale)
+            ->select('icu_i18n_group_translates.*')
+            ->get();
+        $result = [];
+
+        foreach ($links as $link) {
+            $result[$link->key] = new GroupTranslate(
+                groupId: new GroupId((string) $link->group_id),
+                translateId: new TranslateId((string) $link->translate_id),
+                key: $link->key,
+                sourceId: $link->source_id === null ? null : new TranslateId((string) $link->source_id),
+            );
+        }
+
+        return $result;
     }
 
     public function keysListByKey(GroupId $groupId, string $locale, array $keys): array
