@@ -28,7 +28,7 @@ final class GroupRepositoryTest extends RepositoryTestCase
             locale: 'en',
         );
 
-        $this->assertNotEmpty($group->id->value);
+        $this->assertNotSame('', $group->id->value);
         $this->assertSame('Hello world', $group->originalPattern);
         $this->assertSame('0', $group->pattern);
         $this->assertSame('greeting', $group->context);

@@ -67,6 +67,7 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
         $translator->addFile('stub', 'messages', '{}', 'en');
 
         $root = $translator->findFile('messages');
+        $this->assertNotNull($root);
         $children = $translator->getFileBranch($root->id);
         $this->assertCount(1, $children);
         $this->assertSame('auth', $children[0]->value);
@@ -116,7 +117,8 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
         $formatted = $translator->getFile('stub', 'messages', 'fr');
 
         // StubFormatter::format just JSON-encodes the container's leaf patterns
-        $this->assertNotEmpty($formatted);
+        $this->assertJson($formatted);
+        $this->assertNotSame('[]', $formatted);
         $this->assertStringContainsString('Bonjour', $formatted);
     }
 
@@ -299,7 +301,7 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
 
         // delete again — should not throw
         $translator->deleteFileBranch($root);
-        $this->assertTrue(true);
+        $this->assertNull($translator->findFile('lang'));
     }
 
     #[Test]
@@ -312,7 +314,7 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
         $translator->deleteFileBranch($rootA);
 
         $this->assertNull($translator->findFile('fileA'));
-        $this->assertNotNull($translator->findFile('fileB'));
+        $this->assertSame($rootB->value, $translator->findFile('fileB')?->id->value);
     }
 
     // =========================================================================
@@ -324,38 +326,22 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
     {
         $translator = $this->makeTranslator(['fr' => ['Hello' => 'Bonjour']]);
         $translator->translateText('Hello', 'fr', 'en');
-
         $groups = $translator->getGroups(pageSize: 10);
-        $translates = $translator->getTranslates($groups[0]->id, 'fr');
+        $this->assertCount(1, $groups);
+        $stored = $translator->setTranslate($groups[0]->id, '0', 'fr', 'Salut');
 
-        // Pick the translate id from the first variant
-        $firstKey = (string) array_key_first($translates);
-        $translateId = $translates[$firstKey]->pattern; // pattern tells us what was stored
-
-        // We need the actual TranslateId — use getTranslates which returns DataTransferObjects\Translate
-        // Retranslate after deleting the cached variant
-        $allTranslates = $translator->getTranslates($groups[0]->id, 'fr');
-        $this->assertNotEmpty($allTranslates);
-
-        // deleteTranslate is called with a TranslateId; get it via setTranslate round-trip
-        $stored = $translator->setTranslate($groups[0]->id, $firstKey, 'fr', 'Bonjour');
         $translator->deleteTranslate($stored->id);
 
-        // After deletion the translate record is gone — the next translateText must re-call the driver
-        $calls = 0;
-        $stub = new CountingTranslator(['fr' => ['Hello' => 'Bonjour']], 'en', $calls);
-        $this->app->instance(TranslatorInterface::class . '[]', [$stub]);
-        $this->app->forgetInstance(Translator::class);
-
-        // The group_translate pivot still points to the deleted translate → re-translate is needed
-        // (driver call count ≥ 1 proves it wasn't served from cache)
-        $this->app->make(Translator::class)->translateText('Hello', 'fr', 'en');
-        $this->assertGreaterThanOrEqual(1, $calls);
+        $this->assertNull($translator->getTranslates($groups[0]->id, 'fr')[0]->pattern, 'the link went with the translate');
+        $this->assertSame('Bonjour', $translator->translateText('Hello', 'fr', 'en'), 'translated again');
     }
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
 
+    /**
+     * @param array<string, array<string, string>> $dictionary
+     */
     private function makeTranslator(
         array $dictionary = [],
         string $sourceLocale = 'en',
@@ -364,15 +350,15 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
         $stub = new StubTranslator($dictionary, $sourceLocale);
         $formatter ??= new StubFormatter();
 
-        $this->app->instance(TranslatorInterface::class . '[]', [$stub]);
-        $this->app->instance(FormatterInterface::class . '[]', ['stub' => $formatter]);
-        $this->app->forgetInstance(Translator::class);
+        $this->application()->instance(TranslatorInterface::class . '[]', [$stub]);
+        $this->application()->instance(FormatterInterface::class . '[]', ['stub' => $formatter]);
+        $this->application()->forgetInstance(Translator::class);
 
-        return $this->app->make(Translator::class);
+        return $this->application()->make(Translator::class);
     }
 
     private function makeParser(): Parser
     {
-        return $this->app->make(Parser::class);
+        return $this->application()->make(Parser::class);
     }
 }
