@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property int|null $group_id
  * @property int $id
+ * @property string|null $note
  * @property int|null $parent_id
  * @property string $value
  */
@@ -28,5 +29,6 @@ final class PathModel extends Model
         'value' => 'string',
         'group_id' => 'int',
         'parent_id' => 'int',
+        'note' => 'string',
     ];
 }
