@@ -1,6 +1,6 @@
 {
   "name": "eugene-erg/laravel-icu-i18n-translate",
-  "description": "Text translation using multiple neural network APIs",
+  "description": "Laravel integration for eugene-erg/icu-i18n-translator: Eloquent storage, migrations and the Translator in the service container",
   "type": "library",
   "license": "MIT",
   "autoload": {
