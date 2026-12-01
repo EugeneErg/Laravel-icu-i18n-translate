@@ -19,6 +19,7 @@ A Laravel package that wires [eugene-erg/icu-i18n-translator](https://github.com
     - [Working with files and formatters](#working-with-files-and-formatters)
     - [Managing translations manually](#managing-translations-manually)
 - [Comparison with Laravel's built-in localisation](#comparison-with-laravels-built-in-localisation)
+- [Upgrading to 4.x](#upgrading-to-4x)
 - [Upgrading to 3.x](#upgrading-to-3x)
 - [Upgrading to 2.x](#upgrading-to-2x)
 - [Testing](#testing)
@@ -69,7 +70,7 @@ Your Application
 | `icu_i18n_groups` | One row per unique ICU pattern + context + source locale combination (unique `hash` + `locale`) |
 | `icu_i18n_translates` | One row per unique translated pattern per locale |
 | `icu_i18n_group_translates` | Pivot: maps a group variant key to a translated pattern |
-| `icu_i18n_paths` | Hierarchical key tree for file-based translation organisation |
+| `icu_i18n_paths` | Hierarchical key tree for file-based translation organisation; `note` keeps what a file explains about a message to a translator |
 
 ---
 
@@ -292,6 +293,22 @@ $translator->deleteTranslateFromGroup(new GroupId('42'), key: '0', locale: 'fr')
 Use this package when you need machine translation, ICU-standard plural rules (especially for non-European languages), or want to manage translations from a database/admin UI. Stick with Laravel's built-in system when you manage translations manually through source-controlled files.
 
 ---
+
+## Upgrading to 4.x
+
+Version 4 uses the translator 4: a file can say more about a message than its text. A context (PO `msgctxt`)
+tells apart the same text, and a note for translators (PO `#.`, XLIFF `<note>`, a String Catalog comment) is kept
+with the key and given to language-model providers. Run the migrations:
+
+```bash
+php artisan migrate
+```
+
+- `icu_i18n_paths` gets a nullable `note` column.
+- Your own formatters wrap their messages in `Message`; see the core's
+  [Upgrading to 4.x](https://github.com/EugeneErg/ICU-i18n-translator#upgrading-to-4x).
+- Update the formatter packages together with this one: their versions for the translator 4 are json, php-array,
+  yaml 1.1, xliff and xcstrings 1.2, po 1.1, android 2.2.
 
 ## Upgrading to 3.x
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\FilePathContainer;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\Message;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
 use EugeneErg\IcuI18nTranslator\FileLanguages;
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
@@ -20,7 +21,7 @@ use const JSON_UNESCAPED_UNICODE;
  * Formatter stub for testing.
  *
  * parse()  → $nextParse (set by the test before calling addFile): nested arrays of ICU
- *            messages, given as strings or Types.
+ *            messages, given as strings, Types or Message.
  * format() → JSON of the flattened messages, so getFile() assertions can check for
  *            translated strings.
  */
@@ -43,8 +44,9 @@ final class StubFormatter implements FormatterInterface
         foreach ($data as $key => $value) {
             $children[$key] = match (true) {
                 is_array($value) => self::tree($value),
-                $value instanceof Types => $value,
-                default => (new Parser())->parse(is_string($value) ? $value : ''),
+                $value instanceof Message => $value,
+                $value instanceof Types => new Message($value),
+                default => new Message((new Parser())->parse(is_string($value) ? $value : '')),
             };
         }
 
@@ -81,7 +83,7 @@ final class StubFormatter implements FormatterInterface
             if ($child instanceof FilePathContainer) {
                 $result += $this->flatten($child, $fullKey);
             } else {
-                $result[$fullKey] = (string) $child;
+                $result[$fullKey] = (string) $child->types;
             }
         }
 

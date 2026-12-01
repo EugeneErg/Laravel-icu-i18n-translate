@@ -225,6 +225,18 @@ final class PathRepositoryTest extends RepositoryTestCase
         $this->assertNull($this->getReadPathRepository()->findById($child->id));
     }
 
+    #[Test]
+    public function aPathKeepsItsNote(): void
+    {
+        $group = $this->getWriteGroupRepository()->create('Save', '0', null, 'en');
+        $root = $this->getWritePathRepository()->create('messages');
+        $created = $this->getWritePathRepository()->create('save', $root->id, $group->id, "A button\non the toolbar");
+
+        $this->assertSame("A button\non the toolbar", $created->note);
+        $this->assertSame("A button\non the toolbar", $this->getReadPathRepository()->findById($created->id)?->note);
+        $this->assertNull($root->note);
+    }
+
     private function getReadPathRepository(): ReadPathRepository
     {
         return new ReadPathRepository();

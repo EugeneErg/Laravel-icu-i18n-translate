@@ -12,12 +12,13 @@ use EugeneErg\LaravelIcuI18nTranslate\Models\PathModel;
 
 final readonly class WritePathRepository implements WritePathRepositoryInterface
 {
-    public function create(string $value, PathId|null $parentId = null, GroupId|null $groupId = null): Path
+    public function create(string $value, PathId|null $parentId = null, GroupId|null $groupId = null, string|null $note = null): Path
     {
         $result = PathModel::query()->create([
             'value' => $value,
             'parent_id' => $parentId?->value,
             'group_id' => $groupId?->value,
+            'note' => $note,
         ]);
 
         return $this->makePath($result);
@@ -35,6 +36,7 @@ final readonly class WritePathRepository implements WritePathRepositoryInterface
             value: $model->value,
             parentId: $model->parent_id === null ? null : new PathId((string) $model->parent_id),
             groupId: $model->group_id === null ? null : new GroupId((string) $model->group_id),
+            note: $model->note,
         );
     }
 }
