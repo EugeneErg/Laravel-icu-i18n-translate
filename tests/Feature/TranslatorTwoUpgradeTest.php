@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use EugeneErg\IcuI18nTranslator\DataTransferObjects\FilePathContainer;
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
 use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
@@ -73,7 +72,7 @@ final class TranslatorTwoUpgradeTest extends RepositoryTestCase
         $translator = $this->translator([]);
         $parser = new Parser();
         $translator->addFile('stub', 'en', '', 'en');
-        $this->formatter->nextParse = new FilePathContainer(['ok' => $parser->parse('OK')]);
+        $this->formatter->nextParse = ['ok' => $parser->parse('OK')];
         $translator->addFile('stub', 'en', '', 'en');
         $translator->addFile('stub', 'fr', '', 'fr');
 
