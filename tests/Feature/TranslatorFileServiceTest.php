@@ -34,10 +34,10 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
     public function addFileParsesContentAndPersistsGroupsForEachKey(): void
     {
         $formatter = new StubFormatter();
-        $formatter->nextParse = new FilePathContainer([
+        $formatter->nextParse = [
             'greeting' => 'Hello world',
             'farewell' => 'Goodbye',
-        ]);
+        ];
 
         $translator = $this->makeTranslator(formatter: $formatter);
         $translator->addFile('stub', 'messages', '{}', 'en');
@@ -56,12 +56,12 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
     public function addFileHandlesNestedFilePathContainer(): void
     {
         $formatter = new StubFormatter();
-        $formatter->nextParse = new FilePathContainer([
-            'auth' => new FilePathContainer([
+        $formatter->nextParse = [
+            'auth' => [
                 'login' => 'Log in',
                 'logout' => 'Log out',
-            ]),
-        ]);
+            ],
+        ];
 
         $translator = $this->makeTranslator(formatter: $formatter);
         $translator->addFile('stub', 'messages', '{}', 'en');
@@ -83,9 +83,9 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
     {
         $parser = $this->makeParser();
         $formatter = new StubFormatter();
-        $formatter->nextParse = new FilePathContainer([
+        $formatter->nextParse = [
             'items' => $parser->parse('{count, plural, one {# item} other {# items}}'),
-        ]);
+        ];
 
         $translator = $this->makeTranslator(formatter: $formatter);
         $translator->addFile('stub', 'messages', '{}', 'en');
@@ -103,7 +103,7 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
     public function getFileCallsFormatterWithTranslatedContent(): void
     {
         $formatter = new StubFormatter();
-        $formatter->nextParse = new FilePathContainer(['greeting' => 'Hello']);
+        $formatter->nextParse = ['greeting' => 'Hello'];
 
         $translator = $this->makeTranslator(
             dictionary: ['fr' => ['Hello' => 'Bonjour']],
@@ -153,12 +153,12 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
     public function addFileCalledTwiceForSameNameUpdatesExistingPaths(): void
     {
         $formatter = new StubFormatter();
-        $formatter->nextParse = new FilePathContainer(['greeting' => 'Hello']);
+        $formatter->nextParse = ['greeting' => 'Hello'];
         $translator = $this->makeTranslator(formatter: $formatter);
         $translator->addFile('stub', 'messages', '{}', 'en');
 
         // Call again with same file name — should not create a duplicate root
-        $formatter->nextParse = new FilePathContainer(['greeting' => 'Hello', 'farewell' => 'Goodbye']);
+        $formatter->nextParse = ['greeting' => 'Hello', 'farewell' => 'Goodbye'];
         $translator->addFile('stub', 'messages', '{}', 'en');
 
         $files = $translator->getFiles(pageSize: 50);
@@ -174,7 +174,7 @@ final class TranslatorFileServiceTest extends RepositoryTestCase
     public function findFileReturnsRootPathByName(): void
     {
         $formatter = new StubFormatter();
-        $formatter->nextParse = new FilePathContainer(['k' => 'v']);
+        $formatter->nextParse = ['k' => 'v'];
         $translator = $this->makeTranslator(formatter: $formatter);
         $translator->addFile('stub', 'validation', '{}', 'en');
 

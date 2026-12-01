@@ -4,37 +4,68 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-// =============================================================================
-// StubFormatter
-// =============================================================================
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\FilePathContainer;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
+use EugeneErg\IcuI18nTranslator\FileLanguages;
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
+use EugeneErg\ICUMessageFormatParser\DataTransferObjects\Types;
+use EugeneErg\ICUMessageFormatParser\Parser;
+
+use function is_array;
+use function is_string;
 
 use const JSON_UNESCAPED_UNICODE;
 
 /**
  * Formatter stub for testing.
  *
- * parse()  → returns $nextParse (set by the test before calling addFile).
- * format() → JSON-encodes the leaf string values from the container tree,
- *            so getFile() assertions can check for translated strings.
+ * parse()  → $nextParse (set by the test before calling addFile): nested arrays of ICU
+ *            messages, given as strings or Types.
+ * format() → JSON of the flattened messages, so getFile() assertions can check for
+ *            translated strings.
  */
 final class StubFormatter implements FormatterInterface
 {
-    public FilePathContainer|null $nextParse = null;
+    /**
+     * @var array<array-key, mixed>|null
+     */
+    public array|null $nextParse = null;
 
     public FilePathContainer|null $lastFormatted = null;
 
-    public function parse(string $content): FilePathContainer
+    /**
+     * @param array<array-key, mixed> $data
+     */
+    private static function tree(array $data): FilePathContainer
     {
-        return $this->nextParse ?? new FilePathContainer();
+        $children = [];
+
+        foreach ($data as $key => $value) {
+            $children[$key] = match (true) {
+                is_array($value) => self::tree($value),
+                $value instanceof Types => $value,
+                default => (new Parser())->parse(is_string($value) ? $value : ''),
+            };
+        }
+
+        return new FilePathContainer($children);
     }
 
-    public function format(FilePathContainer $file): string
+    public function languages(): FileLanguages
     {
-        $this->lastFormatted = $file;
+        return FileLanguages::One;
+    }
 
-        return (string) json_encode($this->flatten($file), JSON_UNESCAPED_UNICODE);
+    public function parse(string $content, string $locale): TranslationFile
+    {
+        return TranslationFile::single($locale, self::tree($this->nextParse ?? []));
+    }
+
+    public function format(TranslationFile $file): string
+    {
+        $this->lastFormatted = $file->first();
+
+        return (string) json_encode($this->flatten($file->first()), JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -50,7 +81,6 @@ final class StubFormatter implements FormatterInterface
             if ($child instanceof FilePathContainer) {
                 $result += $this->flatten($child, $fullKey);
             } else {
-                // Types or string — just cast to string
                 $result[$fullKey] = (string) $child;
             }
         }

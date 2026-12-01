@@ -19,6 +19,7 @@ A Laravel package that wires [eugene-erg/icu-i18n-translator](https://github.com
     - [Working with files and formatters](#working-with-files-and-formatters)
     - [Managing translations manually](#managing-translations-manually)
 - [Comparison with Laravel's built-in localisation](#comparison-with-laravels-built-in-localisation)
+- [Upgrading to 3.x](#upgrading-to-3x)
 - [Upgrading to 2.x](#upgrading-to-2x)
 - [Testing](#testing)
 - [Contributing](#contributing)
@@ -118,11 +119,11 @@ $this->app->singleton(TranslatorInterface::class . '[]', function () {
     ];
 });
 
-// Register file format drivers
+// Register file formats
 $this->app->singleton(FormatterInterface::class . '[]', function () {
     return [
-        'json' => app(MyJsonFormatter::class),
-        'php'  => app(MyPhpArrayFormatter::class),
+        'json' => new JsonFormatter(),          // eugene-erg/json-formatter-icu-i18n-translator
+        'php'  => new PhpArrayFormatter(),      // eugene-erg/php-array-formatter-icu-i18n-translator
     ];
 });
 ```
@@ -230,20 +231,24 @@ $this->app->singleton(TranslatorInterface::class . '[]', fn() => [
 The `Translator` can import and export translation files in any format you provide a formatter for:
 
 ```php
-// Import a JSON locale file
+// Import the source file
 $translator->addFile(
     format: 'json',
     name: 'messages',
-    content: file_get_contents(lang_path('fr/messages.json')),
-    locale: 'fr',
+    content: file_get_contents(lang_path('en.json')),
+    locale: 'en',
 );
 
-// Export the stored translations back to JSON
-$json = $translator->getFile(format: 'json', name: 'messages', locale: 'de');
-file_put_contents(lang_path('de/messages.json'), $json);
+// Import translations you already have
+$translator->importTranslations('json', 'messages', file_get_contents(lang_path('fr.json')), 'fr');
+
+// Export the file in another language (missing translations are made by the providers)
+file_put_contents(lang_path('de.json'), $translator->getFile('json', 'messages', 'de'));
 ```
 
-`FormatterInterface` requires two methods: `parse(string $content): FilePathContainer` and `format(FilePathContainer $file): string`.
+Ready formats are packages: JSON, PHP arrays (`lang/*/*.php`, parsed, never executed), YAML, Android `strings.xml`.
+See [the core README](https://github.com/EugeneErg/ICU-i18n-translator#3-choose-file-formats) for the list and
+for writing your own `FormatterInterface`.
 
 ### Managing translations manually
 
@@ -287,6 +292,16 @@ $translator->deleteTranslateFromGroup(new GroupId('42'), key: '0', locale: 'fr')
 Use this package when you need machine translation, ICU-standard plural rules (especially for non-European languages), or want to manage translations from a database/admin UI. Stick with Laravel's built-in system when you manage translations manually through source-controlled files.
 
 ---
+
+## Upgrading to 3.x
+
+Version 3 uses the translator 3: formats get a `TranslationFile` (a file can hold several languages, as XLIFF and PO
+do) and parse messages with a `MessageSyntaxInterface`. There are no new migrations.
+
+- `addFile(..., asTranslation: true)` is now `importTranslations($format, $name, $content, $locale)`.
+- `getFile($format, $name, ...$locales)`: the locale is positional, `locale:` is no longer a named argument.
+- Your own formatters implement the new `FormatterInterface`; see the core's
+  [Upgrading to 3.x](https://github.com/EugeneErg/ICU-i18n-translator#upgrading-to-3x).
 
 ## Upgrading to 2.x
 
