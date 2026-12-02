@@ -78,7 +78,7 @@ Your Application
 ## Requirements
 
 - PHP 8.2+
-- Laravel 13.3+
+- Laravel 12 or 13
 - `php-intl` extension (for `MessageFormatter` and ICU support)
 - `php-mbstring` extension
 
@@ -104,33 +104,43 @@ php artisan migrate
 
 The package loads its own migrations via `$this->loadMigrationsFrom(...)` in the service provider, so the migration files don't need to be published to your `database/migrations` folder.
 
-> **Note:** The `context` column in `icu_i18n_groups` should be nullable. If you encounter a NOT NULL constraint violation when inserting groups without context, apply the fix migration below or use a context string.
+To keep the translator's tables in a database of their own, name its connection before migrating:
+
+```dotenv
+ICU_I18N_DB_CONNECTION=translations   # config('icu-i18n.connection'); the default connection when empty
+```
+
+The migrations and the models use that connection.
 
 ---
 
 ## Configuration
 
-The service provider binds `Translator` into the container. Two bindings are left empty by default and can be overridden in your own service provider:
+The service provider binds `Translator` into the container, with two lists you can override in your own service
+provider:
 
 ```php
-// Register external translation drivers
-$this->app->singleton(TranslatorInterface::class . '[]', function () {
-    return [
-        app(MyDeepLTranslator::class),
-        app(MyOpenAiTranslator::class),
-    ];
-});
+use EugeneErg\IcuI18nTranslator\FormatterInterface;
+use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 
-// Register file formats
-$this->app->singleton(FormatterInterface::class . '[]', function () {
-    return [
-        'json' => new JsonFormatter(),          // eugene-erg/json-formatter-icu-i18n-translator
-        'php'  => new PhpArrayFormatter(),      // eugene-erg/php-array-formatter-icu-i18n-translator
-    ];
-});
+// providers, tried in order — empty by default. Text translators (TranslatorInterface) and providers of
+// whole messages (MessageTranslatorInterface: language models) go in the same list
+$this->app->singleton(TranslatorInterface::class . '[]', fn () => [
+    app(MyLlmTranslator::class),   // whole messages first
+    app(MyDeepLTranslator::class),
+]);
+
+// file formats — by default 'php' (lang/en/*.php) and 'json' (lang/en.json) with the Laravel syntax,
+// so `:name` and `apple|apples` stay as Laravel writes them
+$this->app->singleton(FormatterInterface::class . '[]', fn () => [
+    'php' => new PhpArrayFormatter(new LaravelSyntax()),
+    'json' => new JsonFormatter(new LaravelSyntax()),
+    'xlf' => new XliffFormatter(),   // eugene-erg/xliff-formatter-icu-i18n-translator
+]);
 ```
 
-`TranslatorInterface` and `FormatterInterface` are defined in the `eugene-erg/icu-i18n-translator` core package.
+`config/icu-i18n.php` (`php artisan vendor:publish --tag=icu-i18n-config`) holds the settings of `i18n:sync` and
+the database connection.
 
 ---
 
@@ -228,6 +238,11 @@ $this->app->singleton(TranslatorInterface::class . '[]', fn() => [
 ]);
 ```
 
+Language models translate whole ICU messages (`MessageTranslatorInterface`): take
+[eugene-erg/llm-icu-i18n-translator](https://github.com/EugeneErg/llm-icu-i18n-translator) or
+[eugene-erg/claude-icu-i18n-translator](https://github.com/EugeneErg/claude-icu-i18n-translator) and put the
+`LlmTranslator` in the same list, before the text translators.
+
 ### Working with files and formatters
 
 The `Translator` can import and export translation files in any format you provide a formatter for:
@@ -272,8 +287,8 @@ php artisan i18n:sync --show-machine               # list the keys a provider tr
 - Every file says how many of its texts a provider made: PHP arrays have no place for a "needs review" mark, so
   review them before you commit. A text you correct in the file becomes manual on the next run; to approve texts as
   they are, import the file yourself: `importTranslations('php', 'lang/messages.php', $content, 'ru')`.
-- The command needs the formatters named in `icu-i18n.formats` (`php` and `json` by default) among
-  `FormatterInterface::class . '[]'`; register them with the Laravel syntax to keep `:name` and `one|many`:
+- The command uses the formatters named in `icu-i18n.formats` (`php` and `json`), which are registered by default
+  with the Laravel syntax. If you bind your own list, keep them in it:
 
 ```php
 use EugeneErg\JsonFormatterIcuI18nTranslator\JsonFormatter;

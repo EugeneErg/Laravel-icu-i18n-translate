@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Illuminate\Database\Migrations\Migration;
+use EugeneErg\LaravelIcuI18nTranslate\Database\TranslatorMigration;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  *   group, a link is dropped when the kept group already has one for the same key and locale.
  * Duplicates are removed before the kept rows are renamed, so unique indexes never collide.
  */
-return new class() extends Migration {
+return new class() extends TranslatorMigration {
     public function up(): void
     {
         DB::transaction(function (): void {
