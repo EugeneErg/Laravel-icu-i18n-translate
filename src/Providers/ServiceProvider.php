@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace EugeneErg\LaravelIcuI18nTranslate\Providers;
 
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
+use EugeneErg\IcuI18nTranslator\MessageTranslatorInterface;
 use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\ICUMessageFormatParser\Parser;
+use EugeneErg\JsonFormatterIcuI18nTranslator\JsonFormatter;
 use EugeneErg\LaravelIcuI18nTranslate\Console\SyncCommand;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadGroupRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadPathRepository;
@@ -17,6 +19,8 @@ use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WriteGroupTranslateRepo
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WritePathRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WriteTranslateRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Sync\LangSync;
+use EugeneErg\LaravelSyntaxIcuI18nTranslator\LaravelSyntax;
+use EugeneErg\PhpArrayFormatterIcuI18nTranslator\PhpArrayFormatter;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\ServiceProvider as BaseServiceProvider;
@@ -47,14 +51,20 @@ final class ServiceProvider extends BaseServiceProvider
 
             return new LangSync($app->make(Translator::class), $app->langPath(), $formats, array_map('strval', array_keys($registered)));
         });
+        // providers, tried in order: TranslatorInterface (texts) and MessageTranslatorInterface (whole
+        // messages, language models) alike; the key keeps its name
         $this->app->singleton(TranslatorInterface::class . '[]', static function () {
             return [];
         });
-        $this->app->singleton(FormatterInterface::class . '[]', static function () {
-            return [];
+        // the files of lang/, as Laravel writes them; bind your own list to change or add formats
+        $this->app->singleton(FormatterInterface::class . '[]', static function (): array {
+            return [
+                'php' => new PhpArrayFormatter(new LaravelSyntax()),
+                'json' => new JsonFormatter(new LaravelSyntax()),
+            ];
         });
         $this->app->singleton(Translator::class, static function (Container $app) {
-            /** @var array<TranslatorInterface> $translators */
+            /** @var array<MessageTranslatorInterface|TranslatorInterface> $translators */
             $translators = $app->make(TranslatorInterface::class . '[]');
 
             /** @var array<FormatterInterface> $formatters */

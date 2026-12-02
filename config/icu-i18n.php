@@ -15,11 +15,17 @@ return [
 
     /*
      * The registered formatters (FormatterInterface::class . '[]') that read and write the files of lang/.
-     * Register them with the Laravel syntax (eugene-erg/laravel-syntax-icu-i18n-translator) to keep
-     * `:name` placeholders and `one|many` plurals as Laravel writes them.
+     * By default 'php' and 'json' are registered with the Laravel syntax, so `:name` placeholders and
+     * `one|many` plurals stay as Laravel writes them.
      */
     'formats' => [
         'php' => 'php',
         'json' => 'json',
     ],
+
+    /*
+     * The database connection of the translator's tables; null: the default connection.
+     * Set it before running the migrations.
+     */
+    'connection' => env('ICU_I18N_DB_CONNECTION'),
 ];
