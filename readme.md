@@ -286,6 +286,19 @@ $this->app->singleton(FormatterInterface::class . '[]', fn () => [
 ]);
 ```
 
+The command is a thin wrapper for scripts and CI; the work is done by `LangSync`, which code can call itself:
+
+```php
+use EugeneErg\LaravelIcuI18nTranslate\Sync\LangSync;
+
+foreach (app(LangSync::class)->sync('en', ['ru', 'de']) as $file) {   // dryRun: true to only plan
+    // $file->path, $file->action (SyncAction::Created|Updated|Unchanged), $file->machineKeys
+}
+```
+
+Machine translations a person checked are approved in code, with the core's
+`$translator->approveMachineTranslations($groupId, 'ru')` (translator 4.2).
+
 ### Managing translations manually
 
 You can read, update, or delete translations without going through the external API:
