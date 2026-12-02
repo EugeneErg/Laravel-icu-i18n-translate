@@ -8,6 +8,7 @@ use EugeneErg\IcuI18nTranslator\FormatterInterface;
 use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\ICUMessageFormatParser\Parser;
+use EugeneErg\LaravelIcuI18nTranslate\Console\SyncCommand;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadGroupRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadPathRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadTranslateRepository;
@@ -15,6 +16,8 @@ use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WriteGroupRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WriteGroupTranslateRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WritePathRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WriteTranslateRepository;
+use EugeneErg\LaravelIcuI18nTranslate\Sync\LangSync;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\ServiceProvider as BaseServiceProvider;
 
@@ -23,10 +26,27 @@ final class ServiceProvider extends BaseServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__ . '/../../database/Migrations');
+        $this->publishes([__DIR__ . '/../../config/icu-i18n.php' => $this->app->configPath('icu-i18n.php')], 'icu-i18n-config');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SyncCommand::class]);
+        }
     }
 
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__ . '/../../config/icu-i18n.php', 'icu-i18n');
+        $this->app->bind(LangSync::class, static function (Container $app): LangSync {
+            $config = $app->make(Repository::class);
+
+            /** @var array{php?: string, json?: string} $formats */
+            $formats = $config->get('icu-i18n.formats', []);
+
+            /** @var array<string, FormatterInterface> $registered */
+            $registered = $app->make(FormatterInterface::class . '[]');
+
+            return new LangSync($app->make(Translator::class), $app->langPath(), $formats, array_map('strval', array_keys($registered)));
+        });
         $this->app->singleton(TranslatorInterface::class . '[]', static function () {
             return [];
         });

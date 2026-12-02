@@ -17,7 +17,7 @@
   "require": {
     "illuminate/support": "^13.3",
     "illuminate/database": "^13.3",
-    "eugene-erg/icu-i18n-translator": "^4.0"
+    "eugene-erg/icu-i18n-translator": "^4.1"
   },
   "config": {
     "allow-plugins": {
@@ -35,6 +35,8 @@
     }
   },
   "require-dev": {
+    "eugene-erg/json-formatter-icu-i18n-translator": "^1.1",
+    "eugene-erg/php-array-formatter-icu-i18n-translator": "^1.1",
     "larastan/larastan": "^3.10",
     "laravel/pint": "^1.29",
     "orchestra/testbench": "^11.1",
