@@ -35,8 +35,8 @@
     }
   },
   "require-dev": {
-    "eugene-erg/json-formatter-icu-i18n-translator": "^1.1",
-    "eugene-erg/php-array-formatter-icu-i18n-translator": "^1.1",
+    "eugene-erg/json-formatter-icu-i18n-translator": "^1.2",
+    "eugene-erg/php-array-formatter-icu-i18n-translator": "^1.2",
     "larastan/larastan": "^3.10",
     "laravel/pint": "^1.29",
     "orchestra/testbench": "^11.1",

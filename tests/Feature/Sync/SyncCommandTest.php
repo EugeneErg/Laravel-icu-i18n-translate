@@ -69,6 +69,20 @@ final class SyncCommandTest extends RepositoryTestCase
     }
 
     #[Test]
+    public function anExistingFileKeepsItsCommentsAndOrder(): void
+    {
+        File::makeDirectory($this->lang . '/ru');
+        File::put($this->lang . '/ru/messages.php', "<?php\n\n// Проверено\nreturn [\n    'bye' => 'До встречи', // согласовано\n    'old' => 'Старое',\n    'hello' => 'Здравствуйте',\n];\n");
+
+        $this->command('i18n:sync', ['--locale' => ['ru']])->assertSuccessful();
+
+        $this->assertSame(
+            "<?php\n\n// Проверено\nreturn [\n    'bye' => 'До встречи', // согласовано\n    'hello' => 'Здравствуйте',\n    'nested' => [\n        'save' => 'Сохранить',\n    ],\n];\n",
+            File::get($this->lang . '/ru/messages.php'),
+        );
+    }
+
+    #[Test]
     public function aSecondRunChangesNothingAndStillKnowsTheMachineTexts(): void
     {
         $this->command('i18n:sync')->assertSuccessful();

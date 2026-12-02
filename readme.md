@@ -266,8 +266,9 @@ php artisan i18n:sync --show-machine               # list the keys a provider tr
 
 - The source files are `lang/{source}/**/*.php` and `lang/{source}.json`; `lang/vendor/` is left alone.
 - A missing file is created. An existing one is read first: what a person wrote there is kept and never sent to a
-  provider again; only missing texts are translated. JSON and PHP arrays are written anew (their texts kept,
-  comments and layout not); formats that can write over a file keep them.
+  provider again; only missing texts are translated. The file is written over itself: comments, key order and
+  layout stay, keys the source no longer has are removed (php-array and json formatters 1.2+; an older formatter
+  writes the file anew, keeping its texts but not its comments and layout).
 - Every file says how many of its texts a provider made: PHP arrays have no place for a "needs review" mark, so
   review them before you commit. A text you correct in the file becomes manual on the next run; to approve texts as
   they are, import the file yourself: `importTranslations('php', 'lang/messages.php', $content, 'ru')`.
