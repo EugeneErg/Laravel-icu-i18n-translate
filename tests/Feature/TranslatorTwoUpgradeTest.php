@@ -117,7 +117,7 @@ final class TranslatorTwoUpgradeTest extends RepositoryTestCase
             ['group_id' => $legacy, 'translate_id' => $frLegacy, 'key' => '0', 'source_id' => $sourceDuplicate],
             ['group_id' => $canonical, 'translate_id' => $frCanonical, 'key' => '0', 'source_id' => null],
         ]);
-        $path = DB::table('icu_i18n_paths')->insertGetId(['value' => 'greeting', 'group_id' => $canonical]);
+        $path = DB::table('icu_i18n_paths')->insertGetId(['value' => 'greeting', 'value_hash' => md5('greeting'), 'group_id' => $canonical]);
 
         $up = [require __DIR__ . '/../../database/Migrations/2026_12_01_000100_normalize_locales.php', 'up'];
         $this->assertIsCallable($up);

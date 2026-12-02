@@ -15,7 +15,7 @@ final readonly class ReadPathRepository implements ReadPathRepositoryInterface
     public function findRoot(string $value): Path|null
     {
         $result = PathModel::query()
-            ->where('value', '=', $value)
+            ->where('value_hash', '=', md5($value))
             ->whereNull('parent_id')
             ->first();
 
@@ -26,6 +26,7 @@ final readonly class ReadPathRepository implements ReadPathRepositoryInterface
     {
         return array_map([$this, 'makePath'], PathModel::query()
             ->where('parent_id', '=', (int) $parentId->value)
+            ->orderBy('id') // the order of the file; an index would give its own
             ->get()
             ->all());
     }
@@ -33,7 +34,7 @@ final readonly class ReadPathRepository implements ReadPathRepositoryInterface
     public function findChild(string $value, PathId $parentId): Path|null
     {
         $result = PathModel::query()
-            ->where('value', '=', $value)
+            ->where('value_hash', '=', md5($value))
             ->where('parent_id', '=', $parentId->value)
             ->first();
 

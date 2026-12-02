@@ -102,6 +102,33 @@ final class PathRepositoryTest extends RepositoryTestCase
     }
 
     #[Test]
+    public function aKeyMayBeLongerThanAnIndexHolds(): void
+    {
+        $root = $this->getWritePathRepository()->create('lang/*.json');
+        $sentence = str_repeat('A whole English sentence is the key of a JSON file. ', 20);
+        $child = $this->getWritePathRepository()->create($sentence, $root->id);
+
+        $found = $this->getReadPathRepository()->findChild($sentence, $root->id);
+
+        $this->assertNotNull($found);
+        $this->assertSame($child->id->value, $found->id->value);
+        $this->assertSame($sentence, $found->value);
+        $this->assertNull($this->getReadPathRepository()->findChild($sentence . '!', $root->id));
+    }
+
+    #[Test]
+    public function childrenComeInTheOrderTheyWereAdded(): void
+    {
+        $root = $this->getWritePathRepository()->create('messages');
+
+        foreach (['zeta', 'alpha', 'mu'] as $key) {
+            $this->getWritePathRepository()->create($key, $root->id);
+        }
+
+        $this->assertSame(['zeta', 'alpha', 'mu'], array_map(static fn ($path): string => $path->value, $this->getReadPathRepository()->listByParentId($root->id)));
+    }
+
+    #[Test]
     public function findChildReturnsNullWhenKeyMissing(): void
     {
         $root = $this->getWritePathRepository()->create('messages');
