@@ -17,6 +17,7 @@ A Laravel package that wires [eugene-erg/icu-i18n-translator](https://github.com
     - [Translating ICU messages](#translating-icu-messages)
     - [Adding an external AI/neural translator](#adding-an-externalai-neural-translator)
     - [Working with files and formatters](#working-with-files-and-formatters)
+    - [Translating lang/ with i18n:sync](#translating-lang-with-i18nsync)
     - [Managing translations manually](#managing-translations-manually)
 - [Comparison with Laravel's built-in localisation](#comparison-with-laravels-built-in-localisation)
 - [Upgrading to 4.x](#upgrading-to-4x)
@@ -250,6 +251,38 @@ file_put_contents(lang_path('de.json'), $translator->getFile('json', 'messages',
 Ready formats are packages: JSON, PHP arrays (`lang/*/*.php`, parsed, never executed), YAML, Android `strings.xml`.
 See [the core README](https://github.com/EugeneErg/ICU-i18n-translator#3-choose-file-formats) for the list and
 for writing your own `FormatterInterface`.
+
+### Translating lang/ with i18n:sync
+
+`php artisan i18n:sync` writes `lang/` in every configured language from its source language:
+
+```bash
+php artisan vendor:publish --tag=icu-i18n-config   # config/icu-i18n.php: source, locales, formats
+php artisan i18n:sync                              # every language of icu-i18n.locales
+php artisan i18n:sync --locale=de --locale=fr      # only these
+php artisan i18n:sync --dry-run                    # which files would be written; translates nothing
+php artisan i18n:sync --show-machine               # list the keys a provider translated
+```
+
+- The source files are `lang/{source}/**/*.php` and `lang/{source}.json`; `lang/vendor/` is left alone.
+- A missing file is created. An existing one is read first: what a person wrote there is kept and never sent to a
+  provider again; only missing texts are translated. JSON and PHP arrays are written anew (their texts kept,
+  comments and layout not); formats that can write over a file keep them.
+- Every file says how many of its texts a provider made: PHP arrays have no place for a "needs review" mark, so
+  review them before you commit. A text you correct in the file becomes manual on the next run.
+- The command needs the formatters named in `icu-i18n.formats` (`php` and `json` by default) among
+  `FormatterInterface::class . '[]'`; register them with the Laravel syntax to keep `:name` and `one|many`:
+
+```php
+use EugeneErg\JsonFormatterIcuI18nTranslator\JsonFormatter;
+use EugeneErg\LaravelSyntaxIcuI18nTranslator\LaravelSyntax;
+use EugeneErg\PhpArrayFormatterIcuI18nTranslator\PhpArrayFormatter;
+
+$this->app->singleton(FormatterInterface::class . '[]', fn () => [
+    'php' => new PhpArrayFormatter(new LaravelSyntax()),
+    'json' => new JsonFormatter(new LaravelSyntax()),
+]);
+```
 
 ### Managing translations manually
 
