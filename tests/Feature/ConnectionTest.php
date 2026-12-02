@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
 use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
@@ -18,6 +19,13 @@ use PHPUnit\Framework\Attributes\Test;
  */
 final class ConnectionTest extends RepositoryTestCase
 {
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        // the default connection kept only the migrations table: the next test migrates it again
+        RefreshDatabaseState::$migrated = false;
+    }
+
     #[Test]
     public function tablesAndRowsLiveOnTheConfiguredConnection(): void
     {

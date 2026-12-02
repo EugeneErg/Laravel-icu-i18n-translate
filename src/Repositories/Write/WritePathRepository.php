@@ -16,6 +16,7 @@ final readonly class WritePathRepository implements WritePathRepositoryInterface
     {
         $result = PathModel::query()->create([
             'value' => $value,
+            'value_hash' => md5($value),
             'parent_id' => $parentId?->value,
             'group_id' => $groupId?->value,
             'note' => $note,

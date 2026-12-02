@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $note
  * @property int|null $parent_id
  * @property string $value
+ * @property string $value_hash
  */
 final class PathModel extends Model
 {
@@ -30,6 +31,7 @@ final class PathModel extends Model
     protected $casts = [
         'id' => 'int',
         'value' => 'string',
+        'value_hash' => 'string',
         'group_id' => 'int',
         'parent_id' => 'int',
         'note' => 'string',

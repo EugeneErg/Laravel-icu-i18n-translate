@@ -6,8 +6,8 @@ namespace EugeneErg\LaravelIcuI18nTranslate\Console;
 
 use EugeneErg\IcuI18nTranslator\Exceptions\TranslatorExceptionInterface;
 use EugeneErg\LaravelIcuI18nTranslate\Sync\LangSync;
-use EugeneErg\LaravelIcuI18nTranslate\Sync\SyncAction;
-use EugeneErg\LaravelIcuI18nTranslate\Sync\SyncException;
+use EugeneErg\SyncIcuI18nTranslator\SyncAction;
+use EugeneErg\SyncIcuI18nTranslator\SyncException;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
 

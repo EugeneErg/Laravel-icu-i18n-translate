@@ -20,6 +20,7 @@ A Laravel package that wires [eugene-erg/icu-i18n-translator](https://github.com
     - [Translating lang/ with i18n:sync](#translating-lang-with-i18nsync)
     - [Managing translations manually](#managing-translations-manually)
 - [Comparison with Laravel's built-in localisation](#comparison-with-laravels-built-in-localisation)
+- [Upgrading to 5.x](#upgrading-to-5x)
 - [Upgrading to 4.x](#upgrading-to-4x)
 - [Upgrading to 3.x](#upgrading-to-3x)
 - [Upgrading to 2.x](#upgrading-to-2x)
@@ -301,7 +302,8 @@ $this->app->singleton(FormatterInterface::class . '[]', fn () => [
 ]);
 ```
 
-The command is a thin wrapper for scripts and CI; the work is done by `LangSync`, which code can call itself:
+The command is a thin wrapper for scripts and CI; the work is done by `LangSync`, which code can call itself. It is
+[`eugene-erg/sync-icu-i18n-translator`](https://github.com/EugeneErg/sync-icu-i18n-translator) set up for `lang/`:
 
 ```php
 use EugeneErg\LaravelIcuI18nTranslate\Sync\LangSync;
@@ -310,6 +312,8 @@ foreach (app(LangSync::class)->sync('en', ['ru', 'de']) as $file) {   // dryRun:
     // $file->path, $file->action (SyncAction::Created|Updated|Unchanged), $file->machineKeys
 }
 ```
+
+`SyncedFile`, `SyncAction` and `SyncException` are the sync package's (`EugeneErg\SyncIcuI18nTranslator\…`).
 
 Machine translations a person checked are approved in code, with the core's
 `$translator->approveMachineTranslations($groupId, 'ru')` (translator 4.2).
@@ -356,6 +360,24 @@ $translator->deleteTranslateFromGroup(new GroupId('42'), key: '0', locale: 'fr')
 Use this package when you need machine translation, ICU-standard plural rules (especially for non-European languages), or want to manage translations from a database/admin UI. Stick with Laravel's built-in system when you manage translations manually through source-controlled files.
 
 ---
+
+## Upgrading to 5.x
+
+Version 5 lets a key be longer than 255 characters (a key of `lang/*.json` is a whole sentence) and runs on
+PostgreSQL, MySQL and MariaDB as on SQLite. Run the migrations:
+
+```bash
+php artisan migrate
+```
+
+- `icu_i18n_paths.value` becomes `TEXT`; keys are found by a new `value_hash` column (md5 of the key), unique per
+  parent. Rolling the migration back fails while a key is longer than 255 characters.
+- `i18n:sync` runs on [`eugene-erg/sync-icu-i18n-translator`](https://github.com/EugeneErg/sync-icu-i18n-translator):
+  `SyncedFile`, `SyncAction` and `SyncException` moved from `EugeneErg\LaravelIcuI18nTranslate\Sync` to
+  `EugeneErg\SyncIcuI18nTranslator`, and `LangSync::files()` returns its `CatalogFile`s; `LangFile` is gone.
+  The files, their names in the translator and the output of the command stay the same.
+- Fixed: a fresh install on MySQL or MariaDB failed on the paths index (an expression index MySQL does not take in
+  that form), and storing a translation link on PostgreSQL asked for an `id` column the links table does not have.
 
 ## Upgrading to 4.x
 
@@ -404,14 +426,17 @@ Also fixed in this version: `getFiles()` listed every path instead of the files 
 
 ## Testing
 
-The package ships with a feature test suite that covers all six repositories against a real SQLite in-memory database using Orchestra Testbench.
+The package ships with a feature test suite that covers the repositories, the migrations and `i18n:sync` against
+an SQLite in-memory database using Orchestra Testbench; CI runs it on PostgreSQL, MySQL and MariaDB too.
 
 ```bash
 composer install
 composer check      # pint --test + phpstan (level max, larastan, strict rules) + phpunit
+DB_TEST_URL=pgsql://user:password@127.0.0.1:5432/db vendor/bin/phpunit   # on a server (mysql://, mariadb://)
 ```
 
-To add your own tests, extend `Tests\Feature\RepositoryTestCase` which configures the in-memory database and runs all package migrations automatically before each test.
+The database a server URL names is wiped by the tests. To add your own tests, extend `Tests\Feature\RepositoryTestCase`,
+which configures the database and runs the package migrations.
 
 ---
 

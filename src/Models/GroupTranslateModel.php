@@ -17,11 +17,16 @@ final class GroupTranslateModel extends Model
 {
     use UsesTranslatorConnection;
 
+    /**
+     * A link has no id column: no key is read back after an insert (PostgreSQL would ask for "id").
+     */
+    public $incrementing = false;
+
     public $timestamps = false;
 
     protected $table = 'icu_i18n_group_translates';
 
-    protected $guarded = ['id'];
+    protected $guarded = [];
 
     /**
      * @var array<string, string>
