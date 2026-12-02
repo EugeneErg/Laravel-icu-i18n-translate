@@ -8,6 +8,7 @@ use EugeneErg\IcuI18nTranslator\DataTransferObjects\Translate as TranslateView;
 use EugeneErg\IcuI18nTranslator\Entities\Path;
 use EugeneErg\IcuI18nTranslator\Exceptions\FormatCannotMergeException;
 use EugeneErg\IcuI18nTranslator\Exceptions\TranslatorExceptionInterface;
+use EugeneErg\IcuI18nTranslator\ImportMode;
 use EugeneErg\IcuI18nTranslator\Translator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -139,8 +140,9 @@ final readonly class LangSync
 
         if (is_file($path)) {
             $base = self::read($path);
-            // what a person wrote in the file is a translation: it is kept, and not asked again
-            $this->translator->importTranslations($format, $file->name(), $base, $locale);
+            // what a person changed in the file becomes theirs and is not asked again; the texts the
+            // translator wrote there keep who made them
+            $this->translator->importTranslations($format, $file->name(), $base, $locale, mode: ImportMode::Changes);
             $content = $this->updated($format, $file->name(), $base, $locale);
             $action = $content === $base ? SyncAction::Unchanged : SyncAction::Updated;
         } else {
