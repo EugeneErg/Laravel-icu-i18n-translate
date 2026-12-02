@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Sync;
 
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
+use EugeneErg\IcuI18nTranslator\FileLanguages;
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
 use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
@@ -66,6 +68,47 @@ final class SyncCommandTest extends RepositoryTestCase
             ->assertSuccessful();
 
         $this->assertSame(['hello' => 'Здравствуйте', 'bye' => 'Пока', 'nested' => ['save' => 'Сохранить']], $this->php('ru/messages.php'));
+    }
+
+    #[Test]
+    public function anExistingFileKeepsItsCommentsAndOrder(): void
+    {
+        File::makeDirectory($this->lang . '/ru');
+        File::put($this->lang . '/ru/messages.php', "<?php\n\n// Проверено\nreturn [\n    'bye' => 'До встречи', // согласовано\n    'old' => 'Старое',\n    'hello' => 'Здравствуйте',\n];\n");
+
+        $this->command('i18n:sync', ['--locale' => ['ru']])->assertSuccessful();
+
+        $this->assertSame(
+            "<?php\n\n// Проверено\nreturn [\n    'bye' => 'До встречи', // согласовано\n    'hello' => 'Здравствуйте',\n    'nested' => [\n        'save' => 'Сохранить',\n    ],\n];\n",
+            File::get($this->lang . '/ru/messages.php'),
+        );
+    }
+
+    #[Test]
+    public function aFormatThatCannotWriteOverAFileWritesItAnew(): void
+    {
+        $plain = new class() implements FormatterInterface {
+            public function languages(): FileLanguages
+            {
+                return FileLanguages::One;
+            }
+
+            public function parse(string $content, string $locale): TranslationFile
+            {
+                return (new JsonFormatter())->parse($content, $locale);
+            }
+
+            public function format(TranslationFile $file): string
+            {
+                return (new JsonFormatter())->format($file);
+            }
+        };
+        $this->application()->singleton(FormatterInterface::class . '[]', static fn (): array => ['php' => new PhpArrayFormatter(), 'json' => $plain]);
+        File::put($this->lang . '/ru.json', '{"Old": "Старое", "Open": "Открой"}');
+
+        $this->command('i18n:sync', ['--locale' => ['ru']])->assertSuccessful();
+
+        $this->assertSame("{\n    \"Open\": \"Открой\"\n}\n", File::get($this->lang . '/ru.json'));
     }
 
     #[Test]
