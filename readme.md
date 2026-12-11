@@ -448,3 +448,12 @@ which configures the database and runs the package migrations.
 4. Add tests that cover the change.
 5. Run `./vendor/bin/phpunit` and `./vendor/bin/phpstan analyse` — both must pass.
 6. Open a pull request.
+
+## Supported versions
+
+| Version | Since | Bug fixes | Security fixes |
+|---|---|---|---|
+| 5.x — LTS | 2026-12-02 | until 6.0 | until 2028-12-02 |
+| 4.x | 2026-12-01 | — | until 2027-06-02 |
+
+What the rows promise, and how to report a vulnerability: the [support policy](https://github.com/EugeneErg/.github/blob/main/SUPPORT.md) and the [security policy](https://github.com/EugeneErg/.github/blob/main/SECURITY.md).
