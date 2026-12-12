@@ -16,11 +16,11 @@
   "minimum-stability": "stable",
   "require": {
     "php": "^8.2",
-    "eugene-erg/icu-i18n-translator": "^4.4",
+    "eugene-erg/icu-i18n-translator": "^4.8",
     "eugene-erg/json-formatter-icu-i18n-translator": "^1.2",
-    "eugene-erg/laravel-syntax-icu-i18n-translator": "^1.0.1",
+    "eugene-erg/laravel-syntax-icu-i18n-translator": "^1.2",
     "eugene-erg/php-array-formatter-icu-i18n-translator": "^1.2",
-    "eugene-erg/sync-icu-i18n-translator": "^1.0",
+    "eugene-erg/sync-icu-i18n-translator": "^1.7",
     "illuminate/database": "^12.0 || ^13.0",
     "illuminate/support": "^12.0 || ^13.0"
   },

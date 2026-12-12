@@ -77,12 +77,26 @@ final class SyncCommand extends Command
             if ($machine > 0 && (bool) $this->option('show-machine')) {
                 $this->line('          ' . implode(', ', $result->machineKeys));
             }
+
+            foreach ($result->unwritten as $message) {
+                $this->warn('          not written: ' . $message->key() . ' — ' . $message->reason->getMessage());
+            }
         }
 
         if (!$dryRun) {
             $written = count(array_filter($results, static fn ($result): bool => $result->action !== SyncAction::Unchanged));
             $machine = array_sum(array_map(static fn ($result): int => count($result->machineKeys), $results));
             $this->info("{$written} file(s) written; {$machine} text(s) translated by a provider" . ($machine > 0 ? ': review them (--show-machine).' : '.'));
+        }
+
+        $unwritten = array_sum(array_map(static fn ($result): int => count($result->unwritten), $results));
+
+        if ($unwritten > 0) {
+            // left out as if not translated yet (Laravel shows the source language) and asked again next time;
+            // the command fails, so CI sees them
+            $this->error("{$unwritten} translation(s) cannot be written as Laravel lines and were left out: write them into the files by hand, the next sync keeps what you write.");
+
+            return self::FAILURE;
         }
 
         return self::SUCCESS;

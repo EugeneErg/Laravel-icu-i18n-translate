@@ -10,6 +10,7 @@ use EugeneErg\IcuI18nTranslator\FormatterInterface;
 use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\JsonFormatterIcuI18nTranslator\JsonFormatter;
+use EugeneErg\LaravelSyntaxIcuI18nTranslator\LaravelSyntax;
 use EugeneErg\PhpArrayFormatterIcuI18nTranslator\PhpArrayFormatter;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\PendingCommand;
@@ -54,6 +55,24 @@ final class SyncCommandTest extends RepositoryTestCase
         $this->assertSame(['title' => 'Пользователи'], $this->php('ru/admin/users.php'));
         $this->assertSame(['Open' => 'Открыть'], json_decode(File::get($this->lang . '/ru.json'), true));
         $this->assertFileDoesNotExist($this->lang . '/en/en.json');
+    }
+
+    #[Test]
+    public function aTranslationThatCannotBeALaravelLineIsLeftOutAndTheCommandFails(): void
+    {
+        // "|" splits a Laravel line: the translation of "Save" has no form there
+        $this->app?->singleton(FormatterInterface::class . '[]', static fn (): array => ['php' => new PhpArrayFormatter(new LaravelSyntax()), 'json' => new JsonFormatter(new LaravelSyntax())]);
+        $this->app?->singleton(TranslatorInterface::class . '[]', static fn (): array => [new DictionaryTranslator([
+            'Hello' => 'Привет', 'Bye' => 'Пока', 'Save' => 'Сохранить | Записать', 'Users' => 'Пользователи', 'Open' => 'Открыть',
+        ])]);
+
+        $this->command('i18n:sync', ['--locale' => ['ru']])
+            ->expectsOutputToContain('not written: nested.save — ')
+            ->expectsOutputToContain('1 translation(s) cannot be written as Laravel lines and were left out')
+            ->assertFailed();
+
+        $this->assertSame(['hello' => 'Привет', 'bye' => 'Пока', 'nested' => []], $this->php('ru/messages.php'));
+        $this->assertSame(['title' => 'Пользователи'], $this->php('ru/admin/users.php'), 'the other files are written');
     }
 
     #[Test]
