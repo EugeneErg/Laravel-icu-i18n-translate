@@ -288,6 +288,9 @@ php artisan i18n:sync --show-machine               # list the keys a provider tr
 - Every file says how many of its texts a provider made: PHP arrays have no place for a "needs review" mark, so
   review them before you commit. A text you correct in the file becomes manual on the next run; to approve texts as
   they are, import the file yourself: `importTranslations('php', 'lang/messages.php', $content, 'ru')`.
+- A translation that cannot be a Laravel line (a provider put `|` into it, say) does not stop the sync: it is left
+  out of its file, so Laravel shows the source language for it, the rest is written, and the command lists it
+  (`not written: key — reason`) and exits with 1, so CI sees it. Write it into the file by hand: the next run keeps it.
 - The command uses the formatters named in `icu-i18n.formats` (`php` and `json`), which are registered by default
   with the Laravel syntax. If you bind your own list, keep them in it:
 
@@ -309,7 +312,7 @@ The command is a thin wrapper for scripts and CI; the work is done by `LangSync`
 use EugeneErg\LaravelIcuI18nTranslate\Sync\LangSync;
 
 foreach (app(LangSync::class)->sync('en', ['ru', 'de']) as $file) {   // dryRun: true to only plan
-    // $file->path, $file->action (SyncAction::Created|Updated|Unchanged), $file->machineKeys
+    // $file->path, $file->action (SyncAction::Created|Updated|Unchanged), $file->machineKeys, $file->unwritten
 }
 ```
 
