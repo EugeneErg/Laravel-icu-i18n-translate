@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\LaravelIcuI18nTranslate\Providers;
 
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
+use EugeneErg\IcuI18nTranslator\Glossary;
 use EugeneErg\IcuI18nTranslator\MessageTranslatorInterface;
 use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
@@ -73,6 +74,9 @@ final class ServiceProvider extends BaseServiceProvider
             /** @var array<FormatterInterface> $formatters */
             $formatters = $app->make(FormatterInterface::class . '[]');
 
+            /** @var array{keep?: list<string>, terms?: array<array-key, array<string, string>>} $glossary */
+            $glossary = $app->make(Repository::class)->get('icu-i18n.glossary', []);
+
             return new Translator(
                 readGroupRepository: $app->make(ReadGroupRepository::class),
                 writeGroupRepository: $app->make(WriteGroupRepository::class),
@@ -84,6 +88,7 @@ final class ServiceProvider extends BaseServiceProvider
                 parser: $app->make(Parser::class),
                 translators: $translators,
                 formatters: $formatters,
+                glossary: new Glossary($glossary['keep'] ?? [], $glossary['terms'] ?? []),
             );
         });
     }

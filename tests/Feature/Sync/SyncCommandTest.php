@@ -10,6 +10,7 @@ use EugeneErg\IcuI18nTranslator\FormatterInterface;
 use EugeneErg\IcuI18nTranslator\Markup\Markup;
 use EugeneErg\IcuI18nTranslator\MarkupFormatterInterface;
 use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
+use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\JsonFormatterIcuI18nTranslator\JsonFormatter;
 use EugeneErg\LaravelSyntaxIcuI18nTranslator\LaravelSyntax;
@@ -50,7 +51,7 @@ final class SyncCommandTest extends RepositoryTestCase
     {
         $this->command('i18n:sync')
             ->expectsOutputToContain('created   ' . $this->lang . '/ru/messages.php (3 machine)')
-            ->expectsOutputToContain('3 file(s) written; 5 text(s) translated by a provider: review them (--show-machine).')
+            ->expectsOutputToContain('3 file(s) written; 5 text(s) by a provider to review (--show-machine).')
             ->assertSuccessful();
 
         $this->assertSame(['hello' => 'Привет', 'bye' => 'Пока', 'nested' => ['save' => 'Сохранить']], $this->php('ru/messages.php'));
@@ -69,8 +70,8 @@ final class SyncCommandTest extends RepositoryTestCase
         ])]);
 
         $this->command('i18n:sync', ['--locale' => ['ru']])
-            ->expectsOutputToContain('not written: nested.save — ')
-            ->expectsOutputToContain('1 translation(s) cannot be written as Laravel lines and were left out')
+            ->expectsOutputToContain('Not written: nested.save of ')
+            ->expectsOutputToContain('1 translation(s) were left out')
             ->assertFailed();
 
         $this->assertSame(['hello' => 'Привет', 'bye' => 'Пока', 'nested' => []], $this->php('ru/messages.php'));
@@ -139,8 +140,24 @@ final class SyncCommandTest extends RepositoryTestCase
 
         $this->command('i18n:sync', ['--locale' => ['ru']])
             ->expectsOutputToContain('unchanged ' . $this->lang . '/ru/messages.php (3 machine)')
-            ->expectsOutputToContain('0 file(s) written; 5 text(s) translated by a provider')
+            ->expectsOutputToContain('0 file(s) written; 5 text(s) by a provider')
             ->assertSuccessful();
+    }
+
+    #[Test]
+    public function theGlossaryIsKeptAndItsWordsAreTranslatedAgain(): void
+    {
+        $this->command('i18n:sync')->assertSuccessful();
+        $this->application()['config']->set('icu-i18n.glossary', ['keep' => ['Save']]);
+        $this->application()->forgetInstance(Translator::class);
+
+        $this->command('i18n:sync')->assertSuccessful();
+        $this->assertSame(['save' => 'Сохранить'], $this->php('ru/messages.php')['nested'] ?? null, 'what is translated stays');
+
+        $this->command('i18n:sync', ['--retranslate' => ['save']])
+            ->expectsOutputToContain('Translated again: 1.')
+            ->assertSuccessful();
+        $this->assertSame(['save' => 'Save'], $this->php('ru/messages.php')['nested'] ?? null);
     }
 
     #[Test]
@@ -150,7 +167,7 @@ final class SyncCommandTest extends RepositoryTestCase
         $this->application()['config']->set('icu-i18n.contexts', ['admin/orders.status.*' => 'state of an order', 'orders.*' => 'a typo']);
 
         $this->command('i18n:sync')
-            ->expectsOutputToContain('No message has these keys of icu-i18n.contexts: orders.*.')
+            ->expectsOutputToContain('No message has these keys of the contexts: orders.*.')
             ->assertSuccessful();
 
         $this->assertDatabaseHas('icu_i18n_groups', ['original_pattern' => 'Open', 'context' => 'state of an order']);
@@ -184,7 +201,7 @@ final class SyncCommandTest extends RepositoryTestCase
         $this->application()->singleton(FormatterInterface::class . '[]', static fn (): array => ['php' => new PhpArrayFormatter(), 'json' => $markup]);
         File::put($this->lang . '/en.json', '{"Open": "<b>Open"}');
 
-        $this->command('i18n:sync')->expectsOutputToContain('not read: Open of ' . $this->lang . '/en.json — ')->assertSuccessful();
+        $this->command('i18n:sync')->expectsOutputToContain('Not read: Open of ' . $this->lang . '/en.json — ')->assertSuccessful();
     }
 
     #[Test]

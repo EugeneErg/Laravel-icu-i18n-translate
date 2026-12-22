@@ -31,6 +31,16 @@ return [
     'contexts' => [],
 
     /*
+     * The words of the project. 'keep': names no translation changes, whatever the provider: ['Acme Pay'].
+     * 'terms': words with a translation of their own, given to the providers that can follow them:
+     * ['checkout' => ['ru' => 'оформление заказа']]. After a change: php artisan i18n:sync --retranslate=checkout
+     */
+    'glossary' => [
+        'keep' => [],
+        'terms' => [],
+    ],
+
+    /*
      * The database connection of the translator's tables; null: the default connection.
      * Set it before running the migrations.
      */
