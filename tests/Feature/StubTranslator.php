@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\SourceText;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationRequest;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationResult;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\Variable;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\IcuI18nTranslator\ValueObjects\Translated;
@@ -31,31 +34,13 @@ final class StubTranslator implements TranslatorInterface
         return isset($this->dictionary[$toLocale]);
     }
 
-    public function translate(array $pattern, string $fromLocale, string $toLocale, string|null $context = null): array
+    public function translate(TranslationRequest $request): TranslationResult
     {
-        return $this->doTranslate($pattern, $toLocale);
-    }
+        $dictionary = $this->dictionary[$request->toLocale] ?? [];
 
-    public function translateWithDetect(array $pattern, string $toLocale, string|null $context = null): Translated
-    {
-        return new Translated($this->sourceLocale, $this->doTranslate($pattern, $toLocale));
-    }
-
-    /**
-     * @param array<string|Variable> $pattern
-     *
-     * @return array<string|Variable>
-     */
-    private function doTranslate(array $pattern, string $toLocale): array
-    {
-        $dict = $this->dictionary[$toLocale] ?? [];
-
-        return array_map(static function (string|Variable $part) use ($dict): string|Variable {
-            if ($part instanceof Variable) {
-                return $part;
-            }
-
-            return $dict[$part] ?? $part;
-        }, $pattern);
+        return new TranslationResult(array_map(fn (SourceText $text): Translated => new Translated(
+            array_map(static fn (string|Variable $part): string|Variable => $part instanceof Variable ? $part : $dictionary[$part] ?? $part, $text->pattern),
+            $this->sourceLocale,
+        ), $request->texts));
     }
 }

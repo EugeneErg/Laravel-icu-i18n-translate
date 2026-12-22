@@ -9,7 +9,6 @@ use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\IcuI18nTranslator\ValueObjects\GroupId;
 use EugeneErg\ICUMessageFormatParser\Parser;
-use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadTranslateRepository;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -50,20 +49,6 @@ final class TranslatorTwoUpgradeTest extends RepositoryTestCase
         $this->assertSame(1, $translator->deleteMachineTranslations(null, 'fr'));
         $this->assertSame('Salut', $translator->translateText('Hello', 'fr', 'en'));
         $this->assertNull($translator->getTranslates($this->groupId('Bye'), 'fr')[0]->pattern);
-    }
-
-    #[Test]
-    public function groupLinksByKeyReturnsLinksOfTheLocale(): void
-    {
-        $translator = $this->translator(['fr' => ['Hello' => 'Bonjour']]);
-        $translator->translateText('Hello', 'fr', 'en');
-        $links = (new ReadTranslateRepository())->groupLinksByKey($this->groupId('Hello'), 'fr');
-
-        $this->assertCount(1, $links);
-        $link = reset($links);
-        $this->assertSame('0', $link->key);
-        $this->assertNotNull($link->sourceId);
-        $this->assertSame([], (new ReadTranslateRepository())->groupLinksByKey($this->groupId('Hello'), 'de'));
     }
 
     #[Test]

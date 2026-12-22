@@ -24,6 +24,13 @@ return [
     ],
 
     /*
+     * What messages are about, for texts that need more than one translation: "Open" of a menu and "Open" of an
+     * order. By their Laravel keys, "*" is any part of one, and the first that fits counts:
+     * 'orders.status.*' => 'state of an order'.
+     */
+    'contexts' => [],
+
+    /*
      * The database connection of the translator's tables; null: the default connection.
      * Set it before running the migrations.
      */

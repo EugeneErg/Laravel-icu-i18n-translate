@@ -9,8 +9,8 @@ use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\SyncIcuI18nTranslator\CatalogFile;
 use EugeneErg\SyncIcuI18nTranslator\CatalogSync;
 use EugeneErg\SyncIcuI18nTranslator\FilePattern;
-use EugeneErg\SyncIcuI18nTranslator\SyncedFile;
 use EugeneErg\SyncIcuI18nTranslator\SyncException;
+use EugeneErg\SyncIcuI18nTranslator\SyncResult;
 
 use function in_array;
 
@@ -38,18 +38,20 @@ final readonly class LangSync
     /**
      * @param array{php?: string, json?: string} $formats formatter names by kind of file
      * @param list<string> $registered names of the formatters the translator has
+     * @param array<array-key, string> $contexts what a message is about by its Laravel key, "*" for any part of it
      */
     public function __construct(
         Translator $translator,
         string $langPath,
         private array $formats,
         private array $registered,
+        array $contexts = [],
     ) {
         $this->patterns = [
-            'php' => new FilePattern('{locale}/{path}.php', $formats['php'] ?? 'php', 'lang/{path}.php'),
+            'php' => new FilePattern('{locale}/{path}.php', $formats['php'] ?? 'php', 'lang/{path}.php', keys: '{path}.'),
             'json' => new FilePattern('{locale}.json', $formats['json'] ?? 'json', 'lang/*.json'),
         ];
-        $this->catalog = new CatalogSync($translator, $langPath, [$this->patterns['php'], $this->patterns['json']]);
+        $this->catalog = new CatalogSync($translator, $langPath, [$this->patterns['php'], $this->patterns['json']], $contexts);
     }
 
     /**
@@ -65,12 +67,12 @@ final readonly class LangSync
     /**
      * @param list<string> $locales
      *
-     * @return list<SyncedFile> what was done, or with $dryRun what would be
+     * @return SyncResult what was done, or with $dryRun what would be
      *
      * @throws SyncException
      * @throws TranslatorExceptionInterface
      */
-    public function sync(string $source, array $locales, bool $dryRun = false): array
+    public function sync(string $source, array $locales, bool $dryRun = false): SyncResult
     {
         foreach ($this->files($source) as $file) {
             foreach ($this->patterns as $kind => $pattern) {

@@ -7,6 +7,7 @@ namespace EugeneErg\LaravelIcuI18nTranslate\Console;
 use EugeneErg\IcuI18nTranslator\Exceptions\TranslatorExceptionInterface;
 use EugeneErg\LaravelIcuI18nTranslate\Sync\LangSync;
 use EugeneErg\SyncIcuI18nTranslator\SyncAction;
+use EugeneErg\SyncIcuI18nTranslator\SyncedFile;
 use EugeneErg\SyncIcuI18nTranslator\SyncException;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
@@ -56,7 +57,7 @@ final class SyncCommand extends Command
         }
 
         try {
-            $results = $sync->sync($source, $locales, (bool) $this->option('dry-run'));
+            $result = $sync->sync($source, $locales, (bool) $this->option('dry-run'));
         } catch (SyncException|TranslatorExceptionInterface $exception) {
             $this->error($exception->getMessage());
 
@@ -64,32 +65,43 @@ final class SyncCommand extends Command
         }
 
         $dryRun = (bool) $this->option('dry-run');
+        $results = $result->files;
 
-        foreach ($results as $result) {
-            $machine = count($result->machineKeys);
+        foreach ($results as $file) {
+            $machine = count($file->machineKeys);
             $this->line(sprintf(
                 '%-9s %s%s',
-                $dryRun ? 'would be ' . $result->action->value : $result->action->value,
-                $result->path,
+                $dryRun ? 'would be ' . $file->action->value : $file->action->value,
+                $file->path,
                 $machine === 0 ? '' : " ({$machine} machine)",
             ));
 
             if ($machine > 0 && (bool) $this->option('show-machine')) {
-                $this->line('          ' . implode(', ', $result->machineKeys));
+                $this->line('          ' . implode(', ', $file->machineKeys));
             }
 
-            foreach ($result->unwritten as $message) {
+            foreach ($file->unwritten as $message) {
                 $this->warn('          not written: ' . $message->key() . ' — ' . $message->reason->getMessage());
             }
         }
 
+        foreach ($result->skipped as $path => $messages) {
+            foreach ($messages as $key => $reason) {
+                $this->warn("not read: {$key} of {$path} — {$reason}");
+            }
+        }
+
+        if ($result->unusedContexts !== []) {
+            $this->warn('No message has these keys of icu-i18n.contexts: ' . implode(', ', $result->unusedContexts) . '.');
+        }
+
         if (!$dryRun) {
-            $written = count(array_filter($results, static fn ($result): bool => $result->action !== SyncAction::Unchanged));
-            $machine = array_sum(array_map(static fn ($result): int => count($result->machineKeys), $results));
+            $written = count(array_filter($results, static fn (SyncedFile $file): bool => $file->action !== SyncAction::Unchanged));
+            $machine = array_sum(array_map(static fn (SyncedFile $file): int => count($file->machineKeys), $results));
             $this->info("{$written} file(s) written; {$machine} text(s) translated by a provider" . ($machine > 0 ? ': review them (--show-machine).' : '.'));
         }
 
-        $unwritten = array_sum(array_map(static fn ($result): int => count($result->unwritten), $results));
+        $unwritten = array_sum(array_map(static fn (SyncedFile $file): int => count($file->unwritten), $results));
 
         if ($unwritten > 0) {
             // left out as if not translated yet (Laravel shows the source language) and asked again next time;

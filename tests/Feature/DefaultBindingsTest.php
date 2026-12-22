@@ -37,6 +37,6 @@ final class DefaultBindingsTest extends RepositoryTestCase
     #[Test]
     public function theSyncConfigHasItsDefaults(): void
     {
-        $this->assertSame(['source' => null, 'locales' => [], 'formats' => ['php' => 'php', 'json' => 'json'], 'connection' => null], $this->application()['config']->get('icu-i18n'));
+        $this->assertSame(['source' => null, 'locales' => [], 'formats' => ['php' => 'php', 'json' => 'json'], 'contexts' => [], 'connection' => null], $this->application()['config']->get('icu-i18n'));
     }
 }
