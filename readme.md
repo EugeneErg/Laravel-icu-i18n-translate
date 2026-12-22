@@ -18,6 +18,7 @@ A Laravel package that wires [eugene-erg/icu-i18n-translator](https://github.com
     - [Adding an external AI/neural translator](#adding-an-externalai-neural-translator)
     - [Working with files and formatters](#working-with-files-and-formatters)
     - [Translating lang/ with i18n:sync](#translating-lang-with-i18nsync)
+    - [Glossary](#glossary)
     - [Managing translations manually](#managing-translations-manually)
 - [Comparison with Laravel's built-in localisation](#comparison-with-laravels-built-in-localisation)
 - [Upgrading to 6.x](#upgrading-to-6x)
@@ -294,7 +295,7 @@ php artisan i18n:sync --show-machine               # list the keys a provider tr
   they are, import the file yourself: `importTranslations('php', 'lang/messages.php', $content, 'ru')`.
 - A translation that cannot be a Laravel line (a provider put `|` into it, say) does not stop the sync: it is left
   out of its file, so Laravel shows the source language for it, the rest is written, and the command lists it
-  (`not written: key — reason`) and exits with 1, so CI sees it. Write it into the file by hand: the next run keeps it.
+  (`Not written: key of file — reason`) and exits with 1, so CI sees it. Write it into the file by hand: the next run keeps it.
 - The command uses the formatters named in `icu-i18n.formats` (`php` and `json`), which are registered by default
   with the Laravel syntax. If you bind your own list, keep them in it:
 
@@ -308,6 +309,9 @@ $this->app->singleton(FormatterInterface::class . '[]', fn () => [
     'json' => new JsonFormatter(new LaravelSyntax()),
 ]);
 ```
+
+`--retranslate=checkout` has the machine translations of the messages with that word made again, see
+[Glossary](#glossary).
 
 One text may need two translations: "Open" of a menu and "Open" of an order. Say what a message is about by its Laravel
 key in `config/icu-i18n.php`:
@@ -338,6 +342,30 @@ foreach (app(LangSync::class)->sync('en', ['ru', 'de'])->files as $file) {   // 
 
 Machine translations a person checked are approved in code, with the core's
 `$translator->approveMachineTranslations($groupId, 'ru')` (translator 4.2).
+
+### Glossary
+
+Names no translation changes, and words with a translation of their own:
+
+```php
+// config/icu-i18n.php
+'glossary' => [
+    'keep' => ['Acme Pay', 'GitHub'],
+    'terms' => ['checkout' => ['ru' => 'оформление заказа', 'de' => 'Kasse']],
+],
+```
+
+- Names are guaranteed with every provider: they go as placeholders and come back as they were.
+- Terms are given to the providers that can follow them: language models, in the case and the number the sentence needs.
+  DeepL, Google Cloud Advanced and Amazon take a glossary you made in their service, see their packages.
+- What is translated already does not change by itself. Have the messages of a word translated again, but for what people
+  wrote:
+
+```bash
+php artisan i18n:sync --retranslate=checkout --retranslate="Acme Pay"
+```
+
+See [Glossary](https://github.com/EugeneErg/icu-i18n-translator#glossary) of the translator.
 
 ### Managing translations manually
 
@@ -376,7 +404,7 @@ $translator->deleteTranslateFromGroup(new GroupId('42'), key: '0', locale: 'fr')
 | Context-aware translation | ✗ | ✔ via `context` parameter |
 | File import/export | N/A | ✔ via `FormatterInterface` |
 | PHP version | 8.1+ | 8.2+ |
-| Laravel version | All | 13.3+ |
+| Laravel version | All | 12, 13 |
 
 Use this package when you need machine translation, ICU-standard plural rules (especially for non-European languages), or want to manage translations from a database/admin UI. Stick with Laravel's built-in system when you manage translations manually through source-controlled files.
 
@@ -475,7 +503,7 @@ which configures the database and runs the package migrations.
 
 1. Fork the repository.
 2. Create a feature branch.
-3. Fix one of the known bugs listed above, or add a new feature.
+3. Fix a bug or add a feature.
 4. Add tests that cover the change.
 5. Run `./vendor/bin/phpunit` and `./vendor/bin/phpstan analyse` — both must pass.
 6. Open a pull request.

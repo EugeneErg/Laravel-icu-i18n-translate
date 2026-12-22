@@ -66,13 +66,14 @@ final readonly class LangSync
 
     /**
      * @param list<string> $locales
+     * @param list<string> $retranslate words whose messages a provider translates again
      *
      * @return SyncResult what was done, or with $dryRun what would be
      *
      * @throws SyncException
      * @throws TranslatorExceptionInterface
      */
-    public function sync(string $source, array $locales, bool $dryRun = false): SyncResult
+    public function sync(string $source, array $locales, bool $dryRun = false, array $retranslate = []): SyncResult
     {
         foreach ($this->files($source) as $file) {
             foreach ($this->patterns as $kind => $pattern) {
@@ -82,7 +83,7 @@ final readonly class LangSync
             }
         }
 
-        return $this->catalog->sync($source, $locales, $dryRun);
+        return $this->catalog->sync($source, $locales, $dryRun, $retranslate);
     }
 
     /**
