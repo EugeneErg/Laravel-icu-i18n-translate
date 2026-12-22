@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property int $group_id
  * @property string $key
+ * @property string $locale the language of the translate, when it is joined
+ * @property string $pattern the text of the translate, when it is joined
  * @property int|null $source_id
  * @property int $translate_id
  */

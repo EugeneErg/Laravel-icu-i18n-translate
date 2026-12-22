@@ -49,7 +49,10 @@ final class ServiceProvider extends BaseServiceProvider
             /** @var array<string, FormatterInterface> $registered */
             $registered = $app->make(FormatterInterface::class . '[]');
 
-            return new LangSync($app->make(Translator::class), $app->langPath(), $formats, array_map('strval', array_keys($registered)));
+            /** @var array<array-key, string> $contexts */
+            $contexts = $config->get('icu-i18n.contexts', []);
+
+            return new LangSync($app->make(Translator::class), $app->langPath(), $formats, array_map('strval', array_keys($registered)), $contexts);
         });
         // providers, tried in order: TranslatorInterface (texts) and MessageTranslatorInterface (whole
         // messages, language models) alike; the key keeps its name

@@ -20,6 +20,7 @@ A Laravel package that wires [eugene-erg/icu-i18n-translator](https://github.com
     - [Translating lang/ with i18n:sync](#translating-lang-with-i18nsync)
     - [Managing translations manually](#managing-translations-manually)
 - [Comparison with Laravel's built-in localisation](#comparison-with-laravels-built-in-localisation)
+- [Upgrading to 6.x](#upgrading-to-6x)
 - [Upgrading to 5.x](#upgrading-to-5x)
 - [Upgrading to 4.x](#upgrading-to-4x)
 - [Upgrading to 3.x](#upgrading-to-3x)
@@ -194,39 +195,42 @@ The translator understands which "case" applies for the given values, looks up o
 
 ### Adding an external AI/neural translator
 
-Implement `TranslatorInterface` from the core package:
+Take a ready one ([deepl](https://github.com/EugeneErg/deepl-icu-i18n-translator),
+[google-cloud](https://github.com/EugeneErg/google-cloud-icu-i18n-translator),
+[azure](https://github.com/EugeneErg/azure-icu-i18n-translator),
+[amazon](https://github.com/EugeneErg/amazon-icu-i18n-translator),
+[libretranslate](https://github.com/EugeneErg/libretranslate-icu-i18n-translator)) or implement `TranslatorInterface`:
 
 ```php
-use EugeneErg\IcuI18nTranslator\TranslatorInterface;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationRequest;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationResult;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\Variable;
+use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\IcuI18nTranslator\ValueObjects\Translated;
 
-class DeepLTranslator implements TranslatorInterface
+class MyTranslator implements TranslatorInterface
 {
     public function canTranslate(string $toLocale, ?string $fromLocale = null): bool
     {
-        return in_array($toLocale, ['fr', 'de', 'es', 'ja']);
+        return in_array($toLocale, ['fr', 'de', 'es', 'ja'], true);
     }
 
     /**
-     * $pattern is an array of strings and Variable placeholders.
-     * Translate only the string segments; pass Variable objects through unchanged.
+     * All the texts to translate at once. $text->pattern is strings and Variable placeholders ({count}): give every
+     * placeholder back as it is. A text you leave out goes to the next provider.
      */
-    public function translate(array $pattern, string $fromLocale, string $toLocale, ?string $context = null): array
+    public function translate(TranslationRequest $request): TranslationResult
     {
-        return array_map(function ($part) use ($fromLocale, $toLocale) {
-            if ($part instanceof Variable) {
-                return $part; // Never translate placeholders
-            }
-            return DeepLApi::translate($part, $fromLocale, $toLocale);
-        }, $pattern);
-    }
+        $translated = [];
 
-    public function translateWithDetect(array $pattern, string $toLocale, ?string $context = null): Translated
-    {
-        $detectedLocale = 'en'; // returned by DeepL's detect API
-        $translated = $this->translate($pattern, $detectedLocale, $toLocale);
-        return new Translated($detectedLocale, $translated);
+        foreach ($request->texts as $index => $text) {
+            $translated[$index] = new Translated(array_map(
+                fn (string|Variable $part) => $part instanceof Variable ? $part : MyApi::translate($part, $request->toLocale),
+                $text->pattern,
+            ), 'en');   // the language of the text: asked for when $request->fromLocale is null
+        }
+
+        return new TranslationResult($translated);
     }
 }
 ```
@@ -235,7 +239,7 @@ Then register it:
 
 ```php
 $this->app->singleton(TranslatorInterface::class . '[]', fn() => [
-    app(DeepLTranslator::class),
+    app(MyTranslator::class),
 ]);
 ```
 
@@ -305,13 +309,27 @@ $this->app->singleton(FormatterInterface::class . '[]', fn () => [
 ]);
 ```
 
+One text may need two translations: "Open" of a menu and "Open" of an order. Say what a message is about by its Laravel
+key in `config/icu-i18n.php`:
+
+```php
+'contexts' => [
+    'orders.status.*' => 'state of an order',   // lang/en/orders.php
+    'admin/*.button' => 'command on a button',  // lang/en/admin/…
+],
+```
+
+`*` is any part of a key, dots included, and the first pattern that fits counts. The messages that got a new context
+are translated again on the next run; those a person wrote stay. The command names the patterns no message has: a typo,
+perhaps.
+
 The command is a thin wrapper for scripts and CI; the work is done by `LangSync`, which code can call itself. It is
 [`eugene-erg/sync-icu-i18n-translator`](https://github.com/EugeneErg/sync-icu-i18n-translator) set up for `lang/`:
 
 ```php
 use EugeneErg\LaravelIcuI18nTranslate\Sync\LangSync;
 
-foreach (app(LangSync::class)->sync('en', ['ru', 'de']) as $file) {   // dryRun: true to only plan
+foreach (app(LangSync::class)->sync('en', ['ru', 'de'])->files as $file) {   // dryRun: true to only plan
     // $file->path, $file->action (SyncAction::Created|Updated|Unchanged), $file->machineKeys, $file->unwritten
 }
 ```
@@ -363,6 +381,16 @@ $translator->deleteTranslateFromGroup(new GroupId('42'), key: '0', locale: 'fr')
 Use this package when you need machine translation, ICU-standard plural rules (especially for non-European languages), or want to manage translations from a database/admin UI. Stick with Laravel's built-in system when you manage translations manually through source-controlled files.
 
 ---
+
+## Upgrading to 6.x
+
+For `eugene-erg/icu-i18n-translator` 5: a sync of 400 keys makes tens of queries instead of thousands. No migrations.
+
+- Update the providers and formats together with this package: `composer update "eugene-erg/*" -W`.
+- A provider of your own has one method for texts, `translate(TranslationRequest $request): TranslationResult`, see
+  [Upgrading to 5.x](https://github.com/EugeneErg/icu-i18n-translator#upgrading-to-5x) of the translator.
+- `LangSync::sync()` returns a `SyncResult`: what it returned is in its `files`.
+- `icu-i18n.contexts` is new; a published config without it works.
 
 ## Upgrading to 5.x
 
@@ -456,7 +484,8 @@ which configures the database and runs the package migrations.
 
 | Version | Since | Bug fixes | Security fixes |
 |---|---|---|---|
-| 5.x — LTS | 2026-12-02 | until 6.0 | until 2028-12-02 |
+| 6.x — LTS | 2026-12-22 | until 7.0 | until 2028-12-22 |
+| 5.x | 2026-12-02 | — | until 2027-12-02 |
 | 4.x | 2026-12-01 | — | until 2027-06-02 |
 
 What the rows promise, and how to report a vulnerability: the [support policy](https://github.com/EugeneErg/.github/blob/main/SUPPORT.md) and the [security policy](https://github.com/EugeneErg/.github/blob/main/SECURITY.md).

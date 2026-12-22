@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationRequest;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationResult;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
-use EugeneErg\IcuI18nTranslator\ValueObjects\Translated;
 
 /**
  * A translator that wraps StubTranslator but increments a counter on each translate call,
@@ -31,17 +32,10 @@ final class CountingTranslator implements TranslatorInterface
         return $this->inner->canTranslate($toLocale, $fromLocale);
     }
 
-    public function translate(array $pattern, string $fromLocale, string $toLocale, string|null $context = null): array
+    public function translate(TranslationRequest $request): TranslationResult
     {
         ++$this->callCount;
 
-        return $this->inner->translate($pattern, $fromLocale, $toLocale, $context);
-    }
-
-    public function translateWithDetect(array $pattern, string $toLocale, string|null $context = null): Translated
-    {
-        ++$this->callCount;
-
-        return $this->inner->translateWithDetect($pattern, $toLocale, $context);
+        return $this->inner->translate($request);
     }
 }

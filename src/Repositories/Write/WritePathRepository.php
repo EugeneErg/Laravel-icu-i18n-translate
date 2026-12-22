@@ -4,40 +4,57 @@ declare(strict_types=1);
 
 namespace EugeneErg\LaravelIcuI18nTranslate\Repositories\Write;
 
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\NewPath;
 use EugeneErg\IcuI18nTranslator\Entities\Path;
 use EugeneErg\IcuI18nTranslator\Repositories\WritePathRepositoryInterface;
-use EugeneErg\IcuI18nTranslator\ValueObjects\GroupId;
 use EugeneErg\IcuI18nTranslator\ValueObjects\PathId;
 use EugeneErg\LaravelIcuI18nTranslate\Models\PathModel;
+use EugeneErg\LaravelIcuI18nTranslate\Repositories\Batches;
+use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadPathRepository;
 
 final readonly class WritePathRepository implements WritePathRepositoryInterface
 {
-    public function create(string $value, PathId|null $parentId = null, GroupId|null $groupId = null, string|null $note = null): Path
-    {
-        $result = PathModel::query()->create([
-            'value' => $value,
-            'value_hash' => md5($value),
-            'parent_id' => $parentId?->value,
-            'group_id' => $groupId?->value,
-            'note' => $note,
-        ]);
+    public function __construct(private ReadPathRepository $read = new ReadPathRepository()) {}
 
-        return $this->makePath($result);
+    public function createMany(array $paths): array
+    {
+        // a key that another process has created meanwhile is taken as this one makes it
+        Batches::each($paths, static fn (array $part): int => PathModel::query()->upsert(array_map(static fn (NewPath $path): array => [
+            'value' => $path->value,
+            'value_hash' => md5($path->value),
+            'parent_id' => $path->parentId?->value,
+            'group_id' => $path->groupId?->value,
+            'note' => $path->note,
+        ], $part), ['parent_id', 'value_hash'], ['group_id', 'note']));
+
+        $parents = [];
+        $created = [];
+
+        foreach ($paths as $path) {
+            if ($path->parentId !== null) {
+                $parents[$path->parentId->value] = $path->parentId;
+
+                continue;
+            }
+
+            $root = $this->read->findRoot($path->value);
+
+            if ($root !== null) {
+                $created[''][md5($path->value)] = $root;
+            }
+        }
+
+        foreach ($this->read->listByParentIds(array_values($parents)) as $path) {
+            $created[(string) $path->parentId?->value][md5($path->value)] = $path;
+        }
+
+        return array_map(static fn (NewPath $path): Path => $created[(string) $path->parentId?->value][md5($path->value)], $paths);
     }
 
-    public function delete(PathId $id): void
+    public function deleteMany(array $ids): void
     {
-        PathModel::query()->where('id', '=', $id->value)->delete();
-    }
-
-    private function makePath(PathModel $model): Path
-    {
-        return new Path(
-            id: new PathId((string) $model->id),
-            value: $model->value,
-            parentId: $model->parent_id === null ? null : new PathId((string) $model->parent_id),
-            groupId: $model->group_id === null ? null : new GroupId((string) $model->group_id),
-            note: $model->note,
-        );
+        Batches::each($ids, static fn (array $part): mixed => PathModel::query()
+            ->whereIn('id', array_map(static fn (PathId $id): string => $id->value, $part))
+            ->delete());
     }
 }

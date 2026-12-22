@@ -7,6 +7,8 @@ namespace Tests\Feature\Sync;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
 use EugeneErg\IcuI18nTranslator\FileLanguages;
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
+use EugeneErg\IcuI18nTranslator\Markup\Markup;
+use EugeneErg\IcuI18nTranslator\MarkupFormatterInterface;
 use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\JsonFormatterIcuI18nTranslator\JsonFormatter;
@@ -139,6 +141,50 @@ final class SyncCommandTest extends RepositoryTestCase
             ->expectsOutputToContain('unchanged ' . $this->lang . '/ru/messages.php (3 machine)')
             ->expectsOutputToContain('0 file(s) written; 5 text(s) translated by a provider')
             ->assertSuccessful();
+    }
+
+    #[Test]
+    public function aContextIsGivenByTheKeysOfLaravel(): void
+    {
+        File::put($this->lang . '/en/admin/orders.php', "<?php\n\nreturn ['open' => 'Open', 'status' => ['open' => 'Open']];\n");
+        $this->application()['config']->set('icu-i18n.contexts', ['admin/orders.status.*' => 'state of an order', 'orders.*' => 'a typo']);
+
+        $this->command('i18n:sync')
+            ->expectsOutputToContain('No message has these keys of icu-i18n.contexts: orders.*.')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('icu_i18n_groups', ['original_pattern' => 'Open', 'context' => 'state of an order']);
+        $this->assertDatabaseHas('icu_i18n_groups', ['original_pattern' => 'Open', 'context' => null]);
+    }
+
+    #[Test]
+    public function aMessageOfTheSourceThatCannotBeReadIsReported(): void
+    {
+        $markup = new class() implements MarkupFormatterInterface {
+            public function markup(): Markup
+            {
+                return new Markup();
+            }
+
+            public function languages(): FileLanguages
+            {
+                return FileLanguages::One;
+            }
+
+            public function parse(string $content, string $locale): TranslationFile
+            {
+                return (new JsonFormatter())->parse($content, $locale);
+            }
+
+            public function format(TranslationFile $file): string
+            {
+                return (new JsonFormatter())->format($file);
+            }
+        };
+        $this->application()->singleton(FormatterInterface::class . '[]', static fn (): array => ['php' => new PhpArrayFormatter(), 'json' => $markup]);
+        File::put($this->lang . '/en.json', '{"Open": "<b>Open"}');
+
+        $this->command('i18n:sync')->expectsOutputToContain('not read: Open of ' . $this->lang . '/en.json — ')->assertSuccessful();
     }
 
     #[Test]
