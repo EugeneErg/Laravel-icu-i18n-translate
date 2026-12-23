@@ -15,6 +15,7 @@ use EugeneErg\LaravelIcuI18nTranslate\Console\SyncCommand;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadGroupRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadPathRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadTranslateRepository;
+use EugeneErg\LaravelIcuI18nTranslate\Repositories\Transaction;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WriteGroupRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WriteGroupTranslateRepository;
 use EugeneErg\LaravelIcuI18nTranslate\Repositories\Write\WritePathRepository;
@@ -89,6 +90,7 @@ final class ServiceProvider extends BaseServiceProvider
                 translators: $translators,
                 formatters: $formatters,
                 glossary: new Glossary($glossary['keep'] ?? [], $glossary['terms'] ?? []),
+                transaction: $app->make(Transaction::class),
             );
         });
     }

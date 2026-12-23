@@ -57,6 +57,9 @@ ICU_I18N_DB_CONNECTION=translations   # config('icu-i18n.connection'); the defau
 
 The migrations and the models use that connection.
 
+What belongs together is written in one transaction of it, with the message or the file locked: a translation that a
+person saves while a provider is still answering is not lost, nor are the old ones when a process stops half-way.
+
 ## Configuration
 
 The service provider binds `Translator` into the container, with two lists you can override in your own service

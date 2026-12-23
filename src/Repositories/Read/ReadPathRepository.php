@@ -29,6 +29,7 @@ final readonly class ReadPathRepository implements ReadPathRepositoryInterface
         $result = PathModel::query()
             ->where('value_hash', '=', md5($value))
             ->whereNull('parent_id')
+            ->orderBy('id')
             ->first();
 
         return $result === null ? null : self::path($result);
