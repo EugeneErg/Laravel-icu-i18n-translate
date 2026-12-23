@@ -368,6 +368,15 @@ Your Application
 | `icu_i18n_group_translates` | Pivot: maps a group variant key to a translated pattern |
 | `icu_i18n_paths` | Hierarchical key tree for file-based translation organisation; `note` keeps what a file explains about a message to a translator |
 
+## Upgrading to 6.3
+
+Run the migrations: `icu_i18n_paths` gets a column with a unique index, so that two processes that add the same new file
+at once make one. Nothing stored is changed.
+
+```bash
+php artisan migrate
+```
+
 ## Upgrading to 6.x
 
 For `eugene-erg/icu-i18n-translator` 5: a sync of 400 keys makes tens of queries instead of thousands. No migrations.

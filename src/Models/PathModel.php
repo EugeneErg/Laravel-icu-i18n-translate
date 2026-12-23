@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string|null $note
  * @property int|null $parent_id
+ * @property string|null $root_hash the hash of a file, null for its keys
  * @property string $value
  * @property string $value_hash
  */
@@ -34,6 +35,7 @@ final class PathModel extends Model
         'value_hash' => 'string',
         'group_id' => 'int',
         'parent_id' => 'int',
+        'root_hash' => 'string',
         'note' => 'string',
     ];
 }

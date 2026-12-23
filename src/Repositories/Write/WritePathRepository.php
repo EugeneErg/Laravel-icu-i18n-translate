@@ -16,18 +16,32 @@ final readonly class WritePathRepository implements WritePathRepositoryInterface
 {
     public function __construct(private ReadPathRepository $read = new ReadPathRepository()) {}
 
-    public function createMany(array $paths): array
+    /**
+     * @return array<string, string|null>
+     */
+    private static function row(NewPath $path): array
     {
-        // the unique index does not know a file by its name: NULL, the parent of a root, differs from NULL
-        $new = array_values(array_filter($paths, fn (NewPath $path): bool => $path->parentId !== null || $this->read->findRoot($path->value) === null));
-        // one that another process has created meanwhile stays as it is
-        Batches::each($new, static fn (array $part): int => PathModel::query()->upsert(array_map(static fn (NewPath $path): array => [
+        return [
             'value' => $path->value,
             'value_hash' => md5($path->value),
             'parent_id' => $path->parentId?->value,
             'group_id' => $path->groupId?->value,
             'note' => $path->note,
-        ], $part), ['parent_id', 'value_hash'], ['value_hash']));
+        ];
+    }
+
+    public function createMany(array $paths): array
+    {
+        $keys = array_values(array_filter($paths, static fn (NewPath $path): bool => $path->parentId !== null));
+        // files of older versions have no root_hash
+        $files = array_values(array_filter($paths, fn (NewPath $path): bool => $path->parentId === null && $this->read->findRoot($path->value) === null));
+        // one that another process has created meanwhile stays as it is
+        Batches::each($keys, static fn (array $part): int => PathModel::query()->upsert(array_map(self::row(...), $part), ['parent_id', 'value_hash'], ['value_hash']));
+        Batches::each($files, static fn (array $part): int => PathModel::query()->upsert(
+            array_map(static fn (NewPath $path): array => [...self::row($path), 'root_hash' => md5($path->value)], $part),
+            ['root_hash'],
+            ['value_hash'],
+        ));
 
         $parents = [];
         $created = [];
