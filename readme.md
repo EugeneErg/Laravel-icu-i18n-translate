@@ -185,7 +185,7 @@ Names no translation changes, and words with a translation of their own:
 php artisan i18n:sync --retranslate=checkout --retranslate="Acme Pay"
 ```
 
-See [Glossary](https://github.com/EugeneErg/icu-i18n-translator#glossary) of the translator.
+See [Glossary](https://github.com/EugeneErg/ICU-i18n-translator/blob/main/docs/providers.md#glossary) of the translator.
 
 ### Adding an external AI/neural translator
 
@@ -386,7 +386,7 @@ For `eugene-erg/icu-i18n-translator` 5: a sync of 400 keys makes tens of queries
 
 - Update the providers and formats together with this package: `composer update "eugene-erg/*" -W`.
 - A provider of your own has one method for texts, `translate(TranslationRequest $request): TranslationResult`, see
-  [Upgrading to 5.x](https://github.com/EugeneErg/icu-i18n-translator#upgrading-to-5x) of the translator.
+  [Upgrading to 5.x](https://github.com/EugeneErg/ICU-i18n-translator/blob/main/docs/upgrading.md#upgrading-to-5x) of the translator.
 - `LangSync::sync()` returns a `SyncResult`: what it returned is in its `files`.
 - `icu-i18n.contexts` is new; a published config without it works.
 
