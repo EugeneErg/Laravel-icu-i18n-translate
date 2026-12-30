@@ -85,6 +85,9 @@ $this->app->singleton(FormatterInterface::class . '[]', fn () => [
 ]);
 ```
 
+A provider that fails (an expired key, a service that is down) is in the log of the application as a warning, though the
+next one translates.
+
 `config/icu-i18n.php` (`php artisan vendor:publish --tag=icu-i18n-config`) holds the settings of `i18n:sync` and
 the database connection.
 

@@ -6,10 +6,14 @@ namespace Tests\Feature;
 
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\Message;
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
+use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
+use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\JsonFormatterIcuI18nTranslator\JsonFormatter;
 use EugeneErg\PhpArrayFormatterIcuI18nTranslator\PhpArrayFormatter;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 
 /**
  * Without the application's own bindings the translator has no providers and the formats of lang/.
@@ -32,6 +36,22 @@ final class DefaultBindingsTest extends RepositoryTestCase
         $message = $formatters['json']->parse('{"a": "Hi :name"}', 'en')->trees['en']->children['a'] ?? null;
         $this->assertInstanceOf(Message::class, $message);
         $this->assertSame('Hi {name}', (string) $message->types);
+    }
+
+    /**
+     * The next provider hides the failure of the one before it.
+     */
+    #[Test]
+    public function aProviderThatFailsIsInTheLogOfTheApplication(): void
+    {
+        $failing = $this->createStub(TranslatorInterface::class);
+        $failing->method('canTranslate')->willThrowException(new RuntimeException('wrong key'));
+        $this->application()->instance(TranslatorInterface::class . '[]', [$failing, new DictionaryTranslator(['Hello' => 'Привет'])]);
+        $log = Log::spy();
+
+        $this->assertSame('Привет', $this->application()->make(Translator::class)->translateText('Hello', 'ru', 'en'));
+
+        $log->shouldHaveReceived('warning')->withArgs(static fn (string $message, array $context): bool => str_contains($message, 'failed') && $context['message'] === 'wrong key')->once();
     }
 
     #[Test]
