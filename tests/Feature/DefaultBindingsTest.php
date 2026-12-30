@@ -44,7 +44,7 @@ final class DefaultBindingsTest extends RepositoryTestCase
     #[Test]
     public function aProviderThatFailsIsInTheLogOfTheApplication(): void
     {
-        $failing = $this->createStub(TranslatorInterface::class);
+        $failing = self::createStub(TranslatorInterface::class);
         $failing->method('canTranslate')->willThrowException(new RuntimeException('wrong key'));
         $this->application()->instance(TranslatorInterface::class . '[]', [$failing, new DictionaryTranslator(['Hello' => 'Привет'])]);
         $log = Log::spy();

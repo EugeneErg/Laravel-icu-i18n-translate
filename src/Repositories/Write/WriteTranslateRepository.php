@@ -13,7 +13,9 @@ use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadTranslateRepository;
 
 final readonly class WriteTranslateRepository implements WriteTranslateRepositoryInterface
 {
-    public function __construct(private ReadTranslateRepository $read = new ReadTranslateRepository()) {}
+    public function __construct(private ReadTranslateRepository $read = new ReadTranslateRepository())
+    {
+    }
 
     public function createMany(array $patterns, string $locale): array
     {
