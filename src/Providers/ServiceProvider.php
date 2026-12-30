@@ -26,6 +26,7 @@ use EugeneErg\PhpArrayFormatterIcuI18nTranslator\PhpArrayFormatter;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\ServiceProvider as BaseServiceProvider;
+use Psr\Log\LoggerInterface;
 
 final class ServiceProvider extends BaseServiceProvider
 {
@@ -91,6 +92,7 @@ final class ServiceProvider extends BaseServiceProvider
                 formatters: $formatters,
                 glossary: new Glossary($glossary['keep'] ?? [], $glossary['terms'] ?? []),
                 transaction: $app->make(Transaction::class),
+                logger: $app->make(LoggerInterface::class),
             );
         });
     }
