@@ -308,7 +308,7 @@ file_put_contents(lang_path('de.json'), $translator->getFile('json', 'messages',
 ```
 
 Ready formats are packages: JSON, PHP arrays (`lang/*/*.php`, parsed, never executed), YAML, Android `strings.xml`.
-See [the core README](https://github.com/EugeneErg/ICU-i18n-translator#3-choose-file-formats) for the list and
+See [the core README](https://github.com/EugeneErg/ICU-i18n-translator/blob/main/docs/formats.md) for the list and
 for writing your own `FormatterInterface`.
 
 ### Managing translations manually
@@ -420,7 +420,7 @@ php artisan migrate
 
 - `icu_i18n_paths` gets a nullable `note` column.
 - Your own formatters wrap their messages in `Message`; see the core's
-  [Upgrading to 4.x](https://github.com/EugeneErg/ICU-i18n-translator#upgrading-to-4x).
+  [Upgrading to 4.x](https://github.com/EugeneErg/ICU-i18n-translator/blob/main/docs/upgrading.md#upgrading-to-4x).
 - Update the formatter packages together with this one: their versions for the translator 4 are json, php-array,
   yaml 1.1, xliff and xcstrings 1.2, po 1.1, android 2.2.
 
@@ -432,7 +432,7 @@ do) and parse messages with a `MessageSyntaxInterface`. There are no new migrati
 - `addFile(..., asTranslation: true)` is now `importTranslations($format, $name, $content, $locale)`.
 - `getFile($format, $name, ...$locales)`: the locale is positional, `locale:` is no longer a named argument.
 - Your own formatters implement the new `FormatterInterface`; see the core's
-  [Upgrading to 3.x](https://github.com/EugeneErg/ICU-i18n-translator#upgrading-to-3x).
+  [Upgrading to 3.x](https://github.com/EugeneErg/ICU-i18n-translator/blob/main/docs/upgrading.md#upgrading-to-3x).
 
 ## Upgrading to 2.x
 

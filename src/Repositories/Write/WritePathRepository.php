@@ -14,7 +14,9 @@ use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadPathRepository;
 
 final readonly class WritePathRepository implements WritePathRepositoryInterface
 {
-    public function __construct(private ReadPathRepository $read = new ReadPathRepository()) {}
+    public function __construct(private ReadPathRepository $read = new ReadPathRepository())
+    {
+    }
 
     /**
      * @return array<string, string|null>

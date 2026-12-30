@@ -15,7 +15,9 @@ use EugeneErg\LaravelIcuI18nTranslate\Repositories\Read\ReadGroupRepository;
 
 final readonly class WriteGroupRepository implements WriteGroupRepositoryInterface
 {
-    public function __construct(private ReadGroupRepository $read = new ReadGroupRepository()) {}
+    public function __construct(private ReadGroupRepository $read = new ReadGroupRepository())
+    {
+    }
 
     public function createMany(array $groups): array
     {

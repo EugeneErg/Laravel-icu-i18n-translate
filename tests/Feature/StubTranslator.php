@@ -27,7 +27,8 @@ final class StubTranslator implements TranslatorInterface
     public function __construct(
         private readonly array $dictionary,
         private readonly string $sourceLocale = 'en',
-    ) {}
+    ) {
+    }
 
     public function canTranslate(string $toLocale, string|null $fromLocale = null): bool
     {
